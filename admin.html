@@ -3,96 +3,316 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة تحكم الإدارة</title>
+  <title>قيم - منصة الفيديو</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .snap-container {
+      height: calc(100vh - 60px);
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+    }
+    .snap-item {
+      height: calc(100vh - 60px);
+      scroll-snap-align: start;
+      position: relative;
+    }
+    ::-webkit-scrollbar { display: none; }
+  </style>
 </head>
-<body class="bg-zinc-950 text-white font-sans min-h-screen">
+<body class="bg-zinc-950 text-white select-none">
 
-  <!-- قفل الرقم السري -->
-  <div id="pinScreen" class="fixed inset-0 bg-black flex items-center justify-center p-5 z-50">
-    <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl max-w-xs w-full space-y-4 text-center">
-      <h2 class="text-lg font-bold text-emerald-400">دخول الإدارة</h2>
-      <input id="adminPin" type="password" placeholder="أدخل الرقم السري" class="w-full p-3 rounded-xl bg-zinc-800 text-center outline-none" />
-      <button type="button" onclick="checkPin()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold cursor-pointer">دخول</button>
+  <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[70] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
+
+  <!-- 1. شاشة الشروط الإجبارية -->
+  <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+      <h2 class="text-xl font-bold text-emerald-400">شروط وضوابط الاستخدام</h2>
+      <div class="text-sm text-zinc-200 space-y-2 text-right bg-zinc-800/80 p-4 rounded-xl leading-relaxed">
+        <p>• ممنوع نشر صور أو مقاطع البنات نهائياً.</p>
+        <p>• ممنوع الموسيقى بجميع أنواعها (يُسمح فقط بالقرآن الكريم أو الأناشيد الإسلامية الخالية من الموسيقى).</p>
+        <p>• ممنوع ظهور أي رجل طالعة عورته (من السرة إلى الركبة).</p>
+        <p class="text-amber-400 text-xs pt-2">* جميع المقاطع تخضع لمراجعة الإدارة قبل النشر، ومخالفة الشروط تعرض حسابك للإنذار أو الحظر النهائي.</p>
+      </div>
+      <button type="button" onclick="acceptTerms()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition cursor-pointer">
+        أوافق على الشروط
+      </button>
     </div>
   </div>
 
-  <!-- لوحة الإدارة -->
-  <div id="adminPanel" class="hidden max-w-5xl mx-auto p-4 md:p-6 space-y-6">
-    <div class="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-4">
-      <h1 class="text-xl font-bold text-emerald-400">لوحة إدارة المنصة</h1>
-      <div class="flex flex-wrap gap-2 text-xs font-bold">
-        <button type="button" onclick="switchAdminTab('pending')" id="atab-pending" class="px-3.5 py-2 rounded-xl bg-emerald-600 cursor-pointer">المراجعة</button>
-        <button type="button" onclick="switchAdminTab('users')" id="atab-users" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الحسابات والمقاطع</button>
-        <button type="button" onclick="switchAdminTab('reports')" id="atab-reports" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">البلاغات</button>
-        <button type="button" onclick="switchAdminTab('messages')" id="atab-messages" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الرسائل</button>
+  <!-- 2. شاشة تسجيل الدخول -->
+  <div id="authModal" class="hidden fixed inset-0 bg-zinc-950 z-40 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <h2 class="text-xl font-bold">تسجيل الدخول</h2>
+      <p class="text-xs text-zinc-400">خصوصيتك محفوظة، لن نطلب اسمك الحقيقي أو رقمك</p>
+      <button type="button" onclick="loginGoogle()" class="w-full py-3 bg-white text-black rounded-xl font-bold cursor-pointer">
+        المتابعة باستخدام Google
+      </button>
+      <button type="button" onclick="loginApple()" class="w-full py-3 bg-zinc-800 border border-zinc-700 text-white rounded-xl font-bold cursor-pointer">
+        المتابعة باستخدام Apple
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. شاشة إعداد اللقب واليوزر لأول مرة -->
+  <div id="nicknameModal" class="hidden fixed inset-0 bg-zinc-950 z-40 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <h2 class="text-lg font-bold text-center">اختر لقبك واليوزر</h2>
+      <p class="text-xs text-zinc-400 text-center">اليوزر 3 أحرف فأكثر وبه حرف واحد على الأقل (عربي أو إنجليزي، أرقام، _ - .)</p>
+      <input id="initNickname" type="text" placeholder="اللقب..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-white" />
+      <input id="initUsername" type="text" placeholder="اليوزر (مثال: فارس_1 أو fares.1)" class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-white" />
+      <button type="button" onclick="saveInitialProfile()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold cursor-pointer">حفظ ودخول</button>
+    </div>
+  </div>
+
+  <!-- المحتوى الرئيسي -->
+  <div id="mainApp" class="hidden max-w-md mx-auto relative h-screen bg-black border-x border-zinc-900">
+
+    <!-- تبويب 1: الإكسبلور -->
+    <div id="tab-explore" class="h-full">
+      <div class="fixed top-0 max-w-md w-full z-20 p-3 bg-gradient-to-b from-black/80 to-transparent flex gap-2 items-center">
+        <input id="searchInput" oninput="renderExplore()" type="text" placeholder="ابحث بالوصف أو اللقب..." class="flex-1 bg-zinc-900/80 border border-zinc-700 rounded-full px-4 py-2 text-sm outline-none text-white" />
+        <button type="button" onclick="toggleMuteAll()" id="muteBtn" class="bg-zinc-900/80 border border-zinc-700 rounded-full px-3 py-2 text-xs font-bold cursor-pointer">
+          كتم الصوت
+        </button>
+      </div>
+      <div id="videosFeed" class="snap-container"></div>
+    </div>
+
+    <!-- تبويب 2: نشر + -->
+    <div id="tab-upload" class="hidden h-full overflow-y-auto p-5 pt-8 pb-24 space-y-4">
+      <h2 class="text-xl font-bold text-center">نشر مقطع جديد (الحد الأقصى 60 ث)</h2>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+        <div class="space-y-2">
+          <div id="cameraBox" class="hidden rounded-xl overflow-hidden bg-black border border-zinc-700 relative">
+            <video id="cameraPreview" autoplay playsinline muted class="w-full h-64 object-cover"></video>
+            <div id="recordTimerBadge" class="hidden absolute top-2 right-2 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold">
+              60 ث
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button id="startCamBtn" type="button" onclick="startInAppCamera()" class="flex-1 py-3 bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 rounded-xl text-center text-sm font-bold cursor-pointer">
+              فتح الكاميرا بالداخل
+            </button>
+            <button id="recordCamBtn" type="button" onclick="toggleRecording()" class="hidden flex-1 py-3 bg-red-600 text-white rounded-xl text-center text-sm font-bold cursor-pointer">
+              بدء التصوير (60 ث)
+            </button>
+            <button id="closeCamBtn" type="button" onclick="stopInAppCamera()" class="hidden px-4 py-3 bg-zinc-800 text-zinc-200 rounded-xl text-sm font-bold cursor-pointer">
+              إغلاق
+            </button>
+          </div>
+        </div>
+
+        <label class="block w-full py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl text-center text-sm font-bold cursor-pointer">
+          اختيار مقطع من المعرض (حتى 60 ث)
+          <input type="file" accept="video/*" class="hidden" onchange="handleFileSelect(event)" />
+        </label>
+
+        <p id="selectedFileName" class="text-xs text-center text-emerald-400"></p>
+        <textarea id="videoCaption" rows="3" placeholder="اكتب وصفاً للمقطع..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-sm text-white"></textarea>
+        <button id="uploadBtn" type="button" onclick="uploadVideo()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold cursor-pointer">إرسال للمراجعة والنشر</button>
+        <p id="uploadStatus" class="text-xs text-center text-amber-400"></p>
       </div>
     </div>
 
-    <!-- 1. قسم مراجعة المقاطع الجديدة -->
-    <section id="section-pending" class="space-y-4">
-      <div class="flex justify-between items-center">
-        <h2 class="font-bold">المقاطع بانتظار الموافقة</h2>
-        <button type="button" onclick="loadPending()" class="px-3 py-1.5 bg-zinc-800 rounded-xl text-xs cursor-pointer">تحديث</button>
-      </div>
-      <div id="pendingGrid" class="grid md:grid-cols-2 gap-5"></div>
-    </section>
-
-    <!-- 2. قسم البحث عن حساب واستعراض مقاطعه وإدارته -->
-    <section id="section-users" class="hidden space-y-4">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-        <h2 class="font-bold">البحث عن حساب</h2>
-        <div class="flex gap-2">
-          <input id="userSearchInput" type="text" placeholder="ابحث باللقب أو اليوزر..." class="flex-1 p-2.5 rounded-xl bg-zinc-800 text-sm outline-none" />
-          <button type="button" onclick="searchUsers()" class="px-5 py-2.5 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">بحث</button>
+    <!-- تبويب 3: الملف الشخصي -->
+    <div id="tab-profile" class="hidden h-full overflow-y-auto pb-20">
+      <div class="flex justify-between items-center p-4 border-b border-zinc-900">
+        <div class="flex items-center gap-2">
+          <button id="backToMyProfileBtn" type="button" onclick="loadMyProfile()" class="hidden px-2.5 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">حسابي</button>
+          <span id="profileHeaderUser" class="font-bold text-sm">@user</span>
         </div>
-        <div id="usersSearchResults" class="space-y-2 pt-2"></div>
+        <div class="flex items-center gap-2">
+          <button id="inboxBtn" type="button" onclick="openInboxModal()" class="relative px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs cursor-pointer">
+            الوارد
+            <span id="inboxBadge" class="hidden mr-1 px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[10px]">0</span>
+          </button>
+          <button type="button" onclick="openSettings()" class="px-3 py-1.5 bg-zinc-900 rounded-xl text-xs cursor-pointer">الإعدادات</button>
+        </div>
       </div>
 
-      <div id="selectedUserBox" class="hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4"></div>
-    </section>
+      <div id="profileNotice" class="hidden mx-4 mt-3 p-3 rounded-xl bg-emerald-950/70 border border-emerald-600/50 text-xs text-emerald-300 text-center"></div>
 
-    <!-- 3. قسم البلاغات -->
-    <section id="section-reports" class="hidden space-y-4">
-      <div class="flex justify-between items-center">
-        <h2 class="font-bold">البلاغات الواردة</h2>
-        <button type="button" onclick="loadReports()" class="px-3 py-1.5 bg-zinc-800 rounded-xl text-xs cursor-pointer">تحديث</button>
-      </div>
-      <div id="reportsList" class="space-y-3"></div>
-    </section>
+      <div class="flex flex-col items-center p-5 space-y-3">
+        <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=10b981&color=fff" class="w-24 h-24 rounded-full object-cover border-2 border-emerald-500" />
+        <h3 id="profileNickname" class="text-lg font-bold">اللقب</h3>
+        <a id="profileLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-400 underline hidden">الرابط</a>
 
-    <!-- 4. قسم إرسال رسائل جماعية أو عبر اليوزر -->
-    <section id="section-messages" class="hidden space-y-4">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-xl space-y-4">
-        <h2 class="font-bold text-emerald-400">إرسال رسالة لصندوق الوارد</h2>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">نوع الإرسال</label>
-          <select id="msgTargetMode" onchange="toggleTargetUsernameField()" class="w-full p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none">
-            <option value="all">رسالة جماعية لكل المستخدمين</option>
-            <option value="username">مستخدم محدد عبر اليوزر</option>
-          </select>
+        <div class="flex gap-8 text-center py-2">
+          <button type="button" onclick="openFollowList('following')" class="cursor-pointer">
+            <div id="statFollowing" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">أتابع</div>
+          </button>
+          <button type="button" onclick="openFollowList('followers')" class="cursor-pointer">
+            <div id="statFollowers" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">يتابعوني</div>
+          </button>
+          <div>
+            <div id="statPosts" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">منشور</div>
+          </div>
         </div>
-        <div id="targetUsernameBox" class="hidden">
-          <label class="block text-xs text-zinc-400 mb-1">يوزر المستلم</label>
-          <input id="msgTargetUsername" type="text" placeholder="اكتب اليوزر..." class="w-full p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none" />
+
+        <div id="ownerActions" class="flex gap-2">
+          <button id="editProfileBtn" type="button" onclick="openEditModal()" class="px-8 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold cursor-pointer">
+            تعديل الحساب
+          </button>
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">عنوان الرسالة</label>
-          <input id="msgTitle" type="text" placeholder="مثال: تنبيه هام أو إعلان جديد" class="w-full p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none" />
+
+        <div id="otherUserActions" class="hidden flex gap-2">
+          <button id="profileFollowBtn" type="button" onclick="toggleFollowFromProfile()" class="px-6 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">
+            متابعة
+          </button>
+          <button type="button" onclick="openReportModal()" class="px-5 py-2 bg-red-950/80 border border-red-700/60 text-red-300 rounded-xl text-sm font-bold cursor-pointer">
+            بلاغ
+          </button>
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">نص الرسالة</label>
-          <textarea id="msgBody" rows="4" placeholder="اكتب رسالتك هنا..." class="w-full p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none"></textarea>
-        </div>
-        <button type="button" onclick="sendAdminMessage()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold text-sm cursor-pointer">إرسال الرسالة</button>
-        <p id="msgFeedback" class="text-xs text-emerald-400 text-center"></p>
       </div>
-    </section>
+
+      <div id="profileVideosGrid" class="grid grid-cols-3 gap-1.5 p-1.5"></div>
+    </div>
+
+    <!-- الشريط السفلي -->
+    <nav class="fixed bottom-0 max-w-md w-full h-[60px] bg-zinc-950 border-t border-zinc-800 flex justify-around items-center z-30">
+      <button type="button" onclick="switchTab('explore')" class="flex flex-col items-center text-xs font-bold text-emerald-400 cursor-pointer" id="nav-explore">
+        <span>الإكسبلور</span>
+      </button>
+      <button type="button" onclick="switchTab('upload')" class="flex flex-col items-center text-xs font-bold text-zinc-400 cursor-pointer" id="nav-upload">
+        <span class="bg-emerald-600 text-white px-3 py-0.5 rounded-lg text-base">+ نشر</span>
+      </button>
+      <button type="button" onclick="switchTab('profile')" class="flex flex-col items-center text-xs font-bold text-zinc-400 cursor-pointer" id="nav-profile">
+        <span>حسابي</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- نافذة تعديل الحساب -->
+  <div id="editModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-center">تعديل الحساب</h3>
+      <input id="editNickname" type="text" placeholder="اللقب" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" />
+      <input id="editUsername" type="text" placeholder="اليوزر (3 أحرف على الأقل وبه حرف واحد)" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" />
+      <input id="editAvatarUrl" type="text" placeholder="رابط الصورة الشخصية" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" dir="ltr" />
+      <input id="editBioLink" type="text" placeholder="إضافة رابط (اختياري)" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" dir="ltr" />
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="saveProfileEdits()" class="flex-1 py-2.5 bg-emerald-600 rounded-xl font-bold text-sm cursor-pointer">حفظ</button>
+        <button type="button" onclick="document.getElementById('editModal').classList.add('hidden')" class="flex-1 py-2.5 bg-zinc-800 rounded-xl text-sm cursor-pointer">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الإعدادات -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-end justify-center">
+    <div class="bg-zinc-900 border-t border-zinc-800 rounded-t-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 class="font-bold">الإعدادات</h3>
+        <button type="button" onclick="document.getElementById('settingsModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div class="flex justify-between items-center py-2">
+        <span class="text-sm">حساب خاص</span>
+        <input id="privateToggle" type="checkbox" onchange="togglePrivateAccount()" class="w-5 h-5 accent-emerald-500" />
+      </div>
+      <button type="button" onclick="alert('للدعم الفني تواصل معنا عبر البريد: support@example.com')" class="w-full text-right py-2.5 text-sm border-t border-zinc-800 cursor-pointer">الدعم</button>
+      <button type="button" onclick="switchAccount()" class="w-full text-right py-2.5 text-sm border-t border-zinc-800 cursor-pointer">تبديل الحساب</button>
+      <button type="button" onclick="logoutUser()" class="w-full text-right py-2.5 text-sm text-amber-400 border-t border-zinc-800 cursor-pointer">تسجيل خروج</button>
+      <button type="button" onclick="deleteMyAccount()" class="w-full text-right py-2.5 text-sm text-red-500 border-t border-zinc-800 cursor-pointer">حذف الحساب نهائياً</button>
+    </div>
+  </div>
+
+  <!-- نافذة التعليقات (مع لايك لكل تعليق + ردود متداخلة + إغلاق عند الضغط بالفراغ) -->
+  <div id="commentsModal" onclick="if (event.target === this) closeCommentsModal()" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end justify-center">
+    <div class="bg-zinc-900 rounded-t-2xl max-w-md w-full p-4 h-3/4 flex flex-col">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <span class="font-bold text-sm">التعليقات</span>
+        <button type="button" onclick="closeCommentsModal()" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div id="replyingToBanner" class="hidden mt-2 px-3 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-700/50 flex justify-between items-center text-xs text-emerald-300">
+        <span id="replyingToText"></span>
+        <button type="button" onclick="cancelReply()" class="text-zinc-300 cursor-pointer">إلغاء الرد</button>
+      </div>
+      <div id="commentsList" class="flex-1 overflow-y-auto py-3 space-y-3 text-sm"></div>
+      <div class="flex gap-2 pt-2 border-t border-zinc-800">
+        <input id="commentInput" type="text" placeholder="اكتب تعليقاً أو رداً..." class="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none text-white" />
+        <button type="button" onclick="postComment()" class="px-4 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة قائمة المتابَعة والمتابعين -->
+  <div id="followListModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-4 max-h-[75vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 id="followListTitle" class="font-bold text-sm">القائمة</h3>
+        <button type="button" onclick="document.getElementById('followListModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div id="followListBody" class="flex-1 overflow-y-auto py-3 space-y-2 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- نافذة صندوق الوارد -->
+  <div id="inboxModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-4 max-h-[80vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 class="font-bold text-sm">صندوق الوارد</h3>
+        <button type="button" onclick="document.getElementById('inboxModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div id="inboxList" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- نافذة البلاغ على حساب -->
+  <div id="reportModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-center text-red-400">إرسال بلاغ على الحساب</h3>
+      <p id="reportTargetLabel" class="text-xs text-zinc-400 text-center"></p>
+      <textarea id="reportReasonInput" rows="4" placeholder="اكتب سبب البلاغ بوضوح..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none text-white"></textarea>
+      <div class="flex gap-2">
+        <button id="submitReportBtn" type="button" onclick="submitAccountReport()" class="flex-1 py-2.5 bg-red-600 rounded-xl font-bold text-sm cursor-pointer">إرسال البلاغ</button>
+        <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')" class="flex-1 py-2.5 bg-zinc-800 rounded-xl text-sm cursor-pointer">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة عرض مقطع واحد عند الضغط عليه من ملف تعريف -->
+  <div id="singleVideoModal" onclick="if (event.target === this) closeSingleVideoModal()" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full overflow-hidden">
+      <div class="flex justify-between items-center p-3 border-b border-zinc-800">
+        <span id="singleVideoAuthor" class="font-bold text-sm">الناشر</span>
+        <button type="button" onclick="closeSingleVideoModal()" class="px-3 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">إغلاق</button>
+      </div>
+      <div class="bg-black flex items-center justify-center">
+        <video id="singleVideoPlayer" controls autoplay playsinline class="w-full max-h-[65vh] object-contain"></video>
+      </div>
+      <div class="p-3 space-y-2">
+        <p id="singleVideoCaption" class="text-sm text-zinc-200"></p>
+        <div class="flex items-center gap-4 pt-1">
+          <button id="singleVideoLikeBtn" type="button" class="text-sm font-bold cursor-pointer"></button>
+          <button id="singleVideoCommentBtn" type="button" class="text-sm font-bold text-emerald-400 cursor-pointer"></button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
+    function showError(msg) {
+      const el = document.getElementById('debugBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    window.addEventListener('error', (e) => showError('خطأ في الصفحة: ' + e.message));
+    window.addEventListener('unhandledrejection', (e) => showError('خطأ في الاتصال: ' + (e.reason?.message || e.reason)));
+
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, query, where, getDocs, doc, getDoc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, onAuthStateChanged, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, where, getDocs, arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAI23gvlRESb1Eivn5xjuq1y9U-pcixYsw",
@@ -105,274 +325,885 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // غيّر الرقم السري هنا
-    const SECRET_PIN = "056636";
+    const CLOUD_NAME = "gfwrhete";
+    const UPLOAD_PRESET = "videos_preset";
+    const TERMS_STORAGE_KEY = "qayyim_terms_accepted_v1";
+    const MAX_VIDEO_SECONDS = 60;
 
-    window.checkPin = () => {
-      if (document.getElementById('adminPin').value === SECRET_PIN) {
-        document.getElementById('pinScreen').classList.add('hidden');
-        document.getElementById('adminPanel').classList.remove('hidden');
-        loadPending();
-      } else {
-        alert("الرقم السري غير صحيح!");
+    let currentUser = null;
+    let currentUserData = null;
+    let viewedProfileUser = null;
+    let approvedVideos = [];
+    let currentProfileVideos = [];
+    let selectedVideoFile = null;
+    let activeCommentVideoId = null;
+    let replyingToCommentId = null;
+    let activeSingleVideoId = null;
+    let videoObserver = null;
+    let isMuted = false;
+
+    // كاميرا + عداد تنازلي 60 ثانية
+    let cameraStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let countdownInterval = null;
+    let remainingSeconds = MAX_VIDEO_SECONDS;
+
+    function validateUsername(raw) {
+      const cleaned = (raw || "").trim().replace(/^@+/, "");
+      if (cleaned.length < 3) {
+        return { ok: false, msg: "اليوزر يجب أن يتكون من 3 أحرف على الأقل." };
       }
-    };
-
-    window.switchAdminTab = (tab) => {
-      ['pending', 'users', 'reports', 'messages'].forEach(t => {
-        document.getElementById(`section-${t}`).classList.add('hidden');
-        const btn = document.getElementById(`atab-${t}`);
-        btn.classList.remove('bg-emerald-600');
-        btn.classList.add('bg-zinc-800');
-      });
-      document.getElementById(`section-${tab}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`atab-${tab}`);
-      activeBtn.classList.remove('bg-zinc-800');
-      activeBtn.classList.add('bg-emerald-600');
-
-      if (tab === 'pending') loadPending();
-      if (tab === 'users') searchUsers();
-      if (tab === 'reports') loadReports();
-    };
-
-    async function pushInbox(targetUid, title, body) {
-      await addDoc(collection(db, "inbox"), {
-        targetUid,
-        title,
-        body,
-        read: false,
-        createdAt: serverTimestamp()
-      });
+      const hasLetter = /[A-Za-z\u0600-\u06FF]/.test(cleaned);
+      if (!hasLetter) {
+        return { ok: false, msg: "اليوزر يجب أن يحتوي على حرف واحد على الأقل." };
+      }
+      const allowedChars = /^[A-Za-z\u0600-\u06FF0-9_.-]+$/;
+      if (!allowedChars.test(cleaned)) {
+        return { ok: false, msg: "مسموح فقط بالحروف والأرقام والرموز (_ - .)." };
+      }
+      return { ok: true, value: cleaned };
     }
 
-    // 1. المراجعة
-    window.loadPending = async () => {
-      const q = query(collection(db, "videos"), where("status", "==", "pending"));
+    function initTermsGate() {
+      const accepted = localStorage.getItem(TERMS_STORAGE_KEY) === "true";
+      if (!accepted) {
+        document.getElementById('termsModal').classList.remove('hidden');
+      } else if (!currentUser) {
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+    }
+
+    window.acceptTerms = () => {
+      localStorage.setItem(TERMS_STORAGE_KEY, "true");
+      document.getElementById('termsModal').classList.add('hidden');
+      if (!currentUser) document.getElementById('authModal').classList.remove('hidden');
+    };
+
+    window.loginGoogle = async () => {
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+      catch (e) { alert("خطأ في تسجيل قوقل: " + e.message); }
+    };
+    window.loginApple = async () => {
+      try { await signInWithPopup(auth, new OAuthProvider('apple.com')); }
+      catch (e) { alert("تأكد من تفعيل Apple في Firebase: " + e.message); }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('termsModal').classList.add('hidden');
+        document.getElementById('authModal').classList.add('hidden');
+        const userRef = doc(db, "users", user.uid);
+        const snap = await getDoc(userRef);
+
+        if (!snap.exists()) {
+          document.getElementById('nicknameModal').classList.remove('hidden');
+        } else {
+          currentUserData = snap.data();
+          if (currentUserData.banned) {
+            alert("تم حظر حسابك لمخالفة الشروط.");
+            await signOut(auth);
+            return;
+          }
+          startApp();
+        }
+      } else {
+        initTermsGate();
+      }
+    });
+
+    window.saveInitialProfile = async () => {
+      const nickname = document.getElementById('initNickname').value.trim();
+      const check = validateUsername(document.getElementById('initUsername').value);
+      if (!nickname) return alert("أدخل اللقب أولاً");
+      if (!check.ok) return alert(check.msg);
+
+      currentUserData = {
+        uid: currentUser.uid,
+        nickname,
+        username: check.value,
+        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(nickname)}&background=10b981&color=fff`,
+        link: "",
+        isPrivate: false,
+        followers: [],
+        following: [],
+        warnings: 0,
+        banned: false
+      };
+      await setDoc(doc(db, "users", currentUser.uid), currentUserData);
+      document.getElementById('nicknameModal').classList.add('hidden');
+      startApp();
+    };
+
+    function startApp() {
+      document.getElementById('mainApp').classList.remove('hidden');
+      refreshInboxBadge();
+      loadApprovedVideos();
+      loadMyProfile();
+    }
+
+    async function refreshInboxBadge() {
+      if (!currentUser) return;
+      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
       const snap = await getDocs(q);
-      const grid = document.getElementById('pendingGrid');
-
-      grid.innerHTML = snap.docs.map(d => {
-        const v = d.data();
-        return `
-          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-            <video src="${v.videoUrl}" controls class="w-full h-72 object-contain bg-black rounded-xl"></video>
-            <div class="text-sm">
-              <p class="font-bold text-emerald-400">الناشر: ${v.authorNickname}</p>
-              <p class="text-zinc-300 mt-1">${v.caption || "بدون وصف"}</p>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 text-xs font-bold">
-              <button type="button" onclick="approveVideo('${d.id}', '${v.authorId}')" class="py-2.5 bg-emerald-600 rounded-xl cursor-pointer">قبول ونشر</button>
-              <button type="button" onclick="deleteVideo('${d.id}', '${v.authorId}')" class="py-2.5 bg-zinc-700 rounded-xl cursor-pointer">حذف المقطع</button>
-              <button type="button" onclick="warnUserWithCustomText('${v.authorId}', '${d.id}')" class="py-2.5 bg-amber-600 rounded-xl cursor-pointer">تحذير مخصص + حذف</button>
-              <button type="button" onclick="banUser('${v.authorId}', '${d.id}')" class="py-2.5 bg-red-600 rounded-xl cursor-pointer">تبنيد الحساب</button>
-            </div>
-          </div>
-        `;
-      }).join('') || `<p class="text-zinc-500">لا توجد مقاطع جديدة للمراجعة حالياً.</p>`;
-    };
-
-    window.approveVideo = async (id, authorId) => {
-      await updateDoc(doc(db, "videos", id), { status: "approved" });
-      if (authorId) {
-        await pushInbox(authorId, "تم نشر مقطعك", "تمت الموافقة على مقطعك ونشره في الإكسبلور.");
+      const unread = snap.docs.filter(d => !d.data().read).length;
+      const badge = document.getElementById('inboxBadge');
+      if (unread > 0) {
+        badge.innerText = unread;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
       }
-      loadPending();
-    };
+    }
 
-    window.deleteVideo = async (id, authorId) => {
-      await deleteDoc(doc(db, "videos", id));
-      if (authorId) {
-        await pushInbox(authorId, "تم حذف المقطع", "تم حذف مقطعك من المنصة.");
-      }
-      loadPending();
-    };
+    window.openInboxModal = async () => {
+      document.getElementById('inboxModal').classList.remove('hidden');
+      const list = document.getElementById('inboxList');
+      list.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
 
-    window.warnUserWithCustomText = async (uid, videoId) => {
-      const customMsg = prompt("اكتب نص التحذير الذي تريده للمستخدم:");
-      if (!customMsg || !customMsg.trim()) return alert("يجب كتابة نص التحذير.");
-
-      await updateDoc(doc(db, "users", uid), { warnings: increment(1) });
-      if (videoId) {
-        await deleteDoc(doc(db, "videos", videoId));
-      }
-      await pushInbox(uid, "تحذير من الإدارة", customMsg.trim());
-      alert("تم إرسال التحذير لصندوق الوارد بنجاح.");
-      loadPending();
-      if (!document.getElementById('selectedUserBox').classList.contains('hidden')) {
-        openUserManager(uid);
-      }
-    };
-
-    window.banUser = async (uid, videoId) => {
-      if (!confirm("تأكيد تبنيد الحساب نهائياً؟")) return;
-      await updateDoc(doc(db, "users", uid), { banned: true });
-      if (videoId) {
-        await deleteDoc(doc(db, "videos", videoId));
-      }
-      alert("تم تبنيد الحساب.");
-      loadPending();
-      if (!document.getElementById('selectedUserBox').classList.contains('hidden')) {
-        openUserManager(uid);
-      }
-    };
-
-    // 2. البحث عن حساب ومقاطعه وإدارته
-    window.searchUsers = async () => {
-      const term = document.getElementById('userSearchInput').value.trim().toLowerCase();
-      const snap = await getDocs(collection(db, "users"));
-      const matches = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(u =>
-          !term ||
-          (u.nickname || "").toLowerCase().includes(term) ||
-          (u.username || "").toLowerCase().includes(term)
-        );
-
-      const box = document.getElementById('usersSearchResults');
-      box.innerHTML = matches.map(u => `
-        <div class="flex justify-between items-center bg-zinc-800/80 p-3 rounded-xl">
-          <div class="flex items-center gap-3">
-            <img src="${u.avatar || ''}" class="w-10 h-10 rounded-full object-cover bg-zinc-700" />
-            <div>
-              <div class="font-bold text-sm">${u.nickname || 'بدون لقب'} ${u.banned ? '<span class="text-red-400 text-xs">(مبند)</span>' : ''}</div>
-              <div class="text-xs text-zinc-400">${u.username || ''}</div>
-            </div>
-          </div>
-          <button type="button" onclick="openUserManager('${u.uid || u.id}')" class="px-3.5 py-1.5 bg-emerald-600 rounded-xl text-xs font-bold cursor-pointer">فتح الحساب</button>
-        </div>
-      `).join('') || `<p class="text-zinc-500 text-sm">لا توجد حسابات مطابقة.</p>`;
-    };
-
-    window.openUserManager = async (uid) => {
-      const uSnap = await getDoc(doc(db, "users", uid));
-      if (!uSnap.exists()) return alert("الحساب غير موجود");
-      const u = uSnap.data();
-
-      const vSnap = await getDocs(query(collection(db, "videos"), where("authorId", "==", uid)));
-      const videos = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      const box = document.getElementById('selectedUserBox');
-      box.classList.remove('hidden');
-      box.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-3">
-          <div>
-            <h3 class="text-lg font-bold text-emerald-400">${u.nickname} <span class="text-xs text-zinc-400">(${u.username})</span></h3>
-            <p class="text-xs text-zinc-400">التحذيرات: ${u.warnings || 0} | الحالة: ${u.banned ? 'مبند' : 'نشط'}</p>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs font-bold">
-            <button type="button" onclick="warnUserWithCustomText('${uid}', '')" class="px-3.5 py-2 bg-amber-600 rounded-xl cursor-pointer">إرسال تحذير</button>
-            ${!u.banned
-              ? `<button type="button" onclick="banUser('${uid}', '')" class="px-3.5 py-2 bg-red-600 rounded-xl cursor-pointer">تبنيد الحساب</button>`
-              : `<button type="button" onclick="unbanUser('${uid}')" class="px-3.5 py-2 bg-emerald-600 rounded-xl cursor-pointer">فك التبنيد</button>`
-            }
-          </div>
-        </div>
-
-        <h4 class="font-bold text-sm">مقاطع الحساب (${videos.length})</h4>
-        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-          ${videos.map(v => `
-            <div class="bg-zinc-800/70 border border-zinc-700/60 rounded-xl p-3 space-y-2">
-              <video src="${v.videoUrl}" controls class="w-full h-48 object-contain bg-black rounded-lg"></video>
-              <p class="text-xs text-zinc-300 truncate">${v.caption || 'بدون وصف'}</p>
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-zinc-400">الحالة: ${v.status}</span>
-                <button type="button" onclick="deleteUserVideoFromManager('${v.id}', '${uid}')" class="px-3 py-1 bg-red-600 rounded-lg font-bold cursor-pointer">حذف المقطع</button>
-              </div>
-            </div>
-          `).join('') || `<p class="text-zinc-500 text-xs col-span-3">لا توجد مقاطع لهذا الحساب.</p>`}
-        </div>
-      `;
-    };
-
-    window.unbanUser = async (uid) => {
-      await updateDoc(doc(db, "users", uid), { banned: false });
-      alert("تم فك التبنيد عن الحساب.");
-      openUserManager(uid);
-    };
-
-    window.deleteUserVideoFromManager = async (videoId, uid) => {
-      if (!confirm("تأكيد حذف هذا المقطع؟")) return;
-      await deleteDoc(doc(db, "videos", videoId));
-      await pushInbox(uid, "حذف مقطع", "تم حذف أحد مقاطعك من قبل الإدارة.");
-      openUserManager(uid);
-    };
-
-    // 3. البلاغات
-    window.loadReports = async () => {
-      const snap = await getDocs(collection(db, "reports"));
-      const reports = snap.docs
+      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
+      const snap = await getDocs(q);
+      const items = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-      const container = document.getElementById('reportsList');
-      container.innerHTML = reports.map(r => `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
-            <span class="font-bold text-red-400">المُبلَّغ عليه: ${r.reportedNickname || ''} (${r.reportedUsername || ''})</span>
-            <span class="text-zinc-400">المُبلِّغ: ${r.reporterNickname || ''}</span>
-          </div>
-          <p class="text-sm bg-zinc-800/80 p-3 rounded-xl text-zinc-200">سبب البلاغ: ${r.reason || ''}</p>
-          <div class="flex flex-wrap gap-2 text-xs font-bold">
-            <button type="button" onclick="openUserManager('${r.reportedUserId}'); switchAdminTab('users')" class="px-3.5 py-2 bg-zinc-700 rounded-xl cursor-pointer">عرض الحساب ومقاطعه</button>
-            <button type="button" onclick="warnUserWithCustomText('${r.reportedUserId}', ''); dismissReport('${r.id}', true)" class="px-3.5 py-2 bg-amber-600 rounded-xl cursor-pointer">تحذير الحساب</button>
-            <button type="button" onclick="banUser('${r.reportedUserId}', ''); dismissReport('${r.id}', true)" class="px-3.5 py-2 bg-red-600 rounded-xl cursor-pointer">تبنيد الحساب</button>
-            <button type="button" onclick="dismissReport('${r.id}', true)" class="px-3.5 py-2 bg-zinc-800 border border-zinc-700 rounded-xl cursor-pointer">حذف البلاغ</button>
-          </div>
-        </div>
-      `).join('') || `<p class="text-zinc-500 text-sm">لا توجد بلاغات حالياً.</p>`;
-    };
-
-    window.dismissReport = async (reportId, silent = false) => {
-      await deleteDoc(doc(db, "reports", reportId));
-      if (!silent) alert("تم حذف البلاغ.");
-      loadReports();
-    };
-
-    // 4. الرسائل الجماعية أو باليوزر
-    window.toggleTargetUsernameField = () => {
-      const mode = document.getElementById('msgTargetMode').value;
-      document.getElementById('targetUsernameBox').classList.toggle('hidden', mode !== 'username');
-    };
-
-    window.sendAdminMessage = async () => {
-      const mode = document.getElementById('msgTargetMode').value;
-      const title = document.getElementById('msgTitle').value.trim() || "رسالة من الإدارة";
-      const body = document.getElementById('msgBody').value.trim();
-      const feedback = document.getElementById('msgFeedback');
-      feedback.innerText = "";
-
-      if (!body) return alert("اكتب نص الرسالة أولاً");
-
-      if (mode === 'all') {
-        const uSnap = await getDocs(collection(db, "users"));
-        let count = 0;
-        for (const d of uSnap.docs) {
-          const uid = d.data().uid || d.id;
-          await pushInbox(uid, title, body);
-          count++;
-        }
-        feedback.innerText = `تم إرسال الرسالة الجماعية إلى ${count} مستخدم.`;
-      } else {
-        const targetUsername = document.getElementById('msgTargetUsername').value.trim().replace(/^@+/, "");
-        if (!targetUsername) return alert("اكتب يوزر المستلم");
-
-        const q = query(collection(db, "users"), where("username", "==", targetUsername));
-        const snap = await getDocs(q);
-        if (snap.empty) {
-          return alert("لم يتم العثور على أي حساب بهذا اليوزر.");
-        }
-        for (const d of snap.docs) {
-          const uid = d.data().uid || d.id;
-          await pushInbox(uid, title, body);
-        }
-        feedback.innerText = `تم إرسال الرسالة إلى الحساب صاحب اليوزر (${targetUsername}).`;
+      if (!items.length) {
+        list.innerHTML = `<p class="text-zinc-500 text-center py-6">صندوق الوارد فارغ</p>`;
+        return;
       }
 
-      document.getElementById('msgTitle').value = "";
-      document.getElementById('msgBody').value = "";
+      list.innerHTML = items.map(m => `
+        <div class="bg-zinc-800/90 border border-zinc-700/70 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-emerald-400 text-xs">${m.title || 'رسالة من الإدارة'}</div>
+          <div class="text-zinc-200 text-sm">${m.body || ''}</div>
+        </div>
+      `).join('');
+
+      for (const m of items) {
+        if (!m.read) {
+          await updateDoc(doc(db, "inbox", m.id), { read: true });
+        }
+      }
+      refreshInboxBadge();
     };
+
+    window.switchTab = (tab) => {
+      if (tab !== 'upload') stopInAppCamera();
+      ['explore', 'upload', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        document.getElementById(`nav-${t}`).classList.replace('text-emerald-400', 'text-zinc-400');
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.getElementById(`nav-${tab}`).classList.replace('text-zinc-400', 'text-emerald-400');
+      if (tab === 'profile') {
+        refreshInboxBadge();
+        loadMyProfile();
+      }
+      if (tab === 'explore') loadApprovedVideos();
+      else pauseAllFeedVideos();
+    };
+
+    function pauseAllFeedVideos() {
+      document.querySelectorAll('#videosFeed video').forEach(v => v.pause());
+    }
+
+    window.toggleMuteAll = () => {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').innerText = isMuted ? 'تشغيل الصوت' : 'كتم الصوت';
+      document.querySelectorAll('#videosFeed video').forEach(v => {
+        v.muted = isMuted;
+      });
+    };
+
+    function setupAutoPlayObserver() {
+      if (videoObserver) videoObserver.disconnect();
+      const feed = document.getElementById('videosFeed');
+      videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vid = entry.target.querySelector('video');
+          if (!vid) return;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            vid.muted = isMuted;
+            vid.play().catch(() => {
+              vid.muted = true;
+              vid.play().catch(() => {});
+            });
+          } else {
+            vid.pause();
+          }
+        });
+      }, { root: feed, threshold: [0.65] });
+
+      document.querySelectorAll('#videosFeed .snap-item').forEach(item => videoObserver.observe(item));
+    }
+
+    async function loadApprovedVideos() {
+      const q = query(collection(db, "videos"), where("status", "==", "approved"));
+      const snap = await getDocs(q);
+      approvedVideos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderExplore();
+    }
+
+    function countTotalComments(vid) {
+      const list = vid?.comments || [];
+      let total = list.length;
+      for (const c of list) {
+        total += (c.replies || []).length;
+      }
+      return total;
+    }
+
+    window.renderExplore = () => {
+      const term = document.getElementById('searchInput').value.toLowerCase();
+      const feed = document.getElementById('videosFeed');
+      const filtered = approvedVideos.filter(v =>
+        (v.caption || "").toLowerCase().includes(term) ||
+        (v.authorNickname || "").toLowerCase().includes(term)
+      );
+
+      feed.innerHTML = filtered.map(v => {
+        const isLiked = (v.likes || []).includes(currentUser.uid);
+        const isFollowing = (currentUserData.following || []).includes(v.authorId);
+        return `
+          <div class="snap-item bg-black flex items-center justify-center" data-vid="${v.id}">
+            <video src="${v.videoUrl}" class="w-full h-full object-cover" loop playsinline preload="metadata" onclick="this.paused ? (this.muted = false, this.play()) : this.pause()"></video>
+            <div class="absolute left-3 bottom-20 flex flex-col items-center gap-5 z-10">
+              <button type="button" onclick="viewUserProfile('${v.authorId}')" class="w-11 h-11 rounded-full border-2 border-white overflow-hidden cursor-pointer">
+                <img src="${v.authorAvatar}" class="w-full h-full object-cover" />
+              </button>
+              <button id="like-btn-${v.id}" type="button" onclick="toggleLike('${v.id}')" class="flex flex-col items-center cursor-pointer">
+                <span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span>
+                <span class="text-xs">${(v.likes || []).length}</span>
+              </button>
+              <button id="comment-count-btn-${v.id}" type="button" onclick="openComments('${v.id}')" class="flex flex-col items-center cursor-pointer">
+                <span class="text-xs font-bold">تعليق</span>
+                <span class="text-xs">${countTotalComments(v)}</span>
+              </button>
+            </div>
+            <div class="absolute right-3 bottom-16 left-16 z-10 space-y-1">
+              <div class="flex items-center gap-2">
+                <span onclick="viewUserProfile('${v.authorId}')" class="font-bold cursor-pointer">${v.authorNickname}</span>
+                ${v.authorId !== currentUser.uid ? `
+                  <button type="button" onclick="toggleFollow('${v.authorId}')" class="px-2.5 py-0.5 text-xs rounded-full cursor-pointer ${isFollowing ? 'bg-zinc-700' : 'bg-emerald-600'}">
+                    ${isFollowing ? 'تتابعه' : 'متابعة'}
+                  </button>` : ''}
+              </div>
+              <p class="text-sm text-zinc-200">${v.caption || ''}</p>
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="h-full flex items-center justify-center text-zinc-500">لا توجد مقاطع منشورة حالياً</div>`;
+
+      setupAutoPlayObserver();
+    };
+
+    function updateLikeButtonUI(videoId, isLiked, count) {
+      const btn = document.getElementById(`like-btn-${videoId}`);
+      if (!btn) return;
+      btn.innerHTML = `<span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span><span class="text-xs">${count}</span>`;
+    }
+
+    function updateCommentCountUI(vid) {
+      const btn = document.getElementById(`comment-count-btn-${vid.id}`);
+      if (btn) {
+        btn.innerHTML = `<span class="text-xs font-bold">تعليق</span><span class="text-xs">${countTotalComments(vid)}</span>`;
+      }
+      if (activeSingleVideoId === vid.id) {
+        renderSingleVideoMeta(vid);
+      }
+    }
+
+    window.toggleLike = async (videoId) => {
+      const vid = approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
+      if (!vid) return;
+      vid.likes = vid.likes || [];
+      const wasLiked = vid.likes.includes(currentUser.uid);
+
+      if (wasLiked) {
+        vid.likes = vid.likes.filter(uid => uid !== currentUser.uid);
+      } else {
+        vid.likes.push(currentUser.uid);
+      }
+      updateLikeButtonUI(videoId, !wasLiked, vid.likes.length);
+      if (activeSingleVideoId === videoId) renderSingleVideoMeta(vid);
+
+      try {
+        await updateDoc(doc(db, "videos", videoId), {
+          likes: wasLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        });
+      } catch (err) {
+        if (wasLiked) vid.likes.push(currentUser.uid);
+        else vid.likes = vid.likes.filter(uid => uid !== currentUser.uid);
+        updateLikeButtonUI(videoId, wasLiked, vid.likes.length);
+        showError("تعذر حفظ اللايك: " + err.message);
+      }
+    };
+
+    window.toggleFollow = async (targetUid) => {
+      if (!targetUid || targetUid === currentUser.uid) return;
+      const following = (currentUserData.following || []).includes(targetUid);
+      try {
+        await updateDoc(doc(db, "users", currentUser.uid), {
+          following: following ? arrayRemove(targetUid) : arrayUnion(targetUid)
+        });
+        await updateDoc(doc(db, "users", targetUid), {
+          followers: following ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        });
+        const updated = await getDoc(doc(db, "users", currentUser.uid));
+        currentUserData = updated.data();
+        renderExplore();
+        if (viewedProfileUser && viewedProfileUser.uid === targetUid) {
+          await viewUserProfile(targetUid);
+        }
+      } catch (err) {
+        showError("تعذر تحديث المتابعة: " + err.message);
+      }
+    };
+
+    window.toggleFollowFromProfile = async () => {
+      if (!viewedProfileUser || viewedProfileUser.uid === currentUser.uid) return;
+      await toggleFollow(viewedProfileUser.uid);
+    };
+
+    window.openFollowList = async (mode) => {
+      const targetUser = viewedProfileUser || currentUserData;
+      if (!targetUser) return;
+      const uids = mode === 'following' ? (targetUser.following || []) : (targetUser.followers || []);
+      document.getElementById('followListTitle').innerText = mode === 'following' ? 'يتابع' : 'المتابعون';
+      const body = document.getElementById('followListBody');
+      body.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
+      document.getElementById('followListModal').classList.remove('hidden');
+
+      if (!uids.length) {
+        body.innerHTML = `<p class="text-zinc-500 text-center py-4">القائمة فارغة</p>`;
+        return;
+      }
+
+      const rows = [];
+      for (const uid of uids) {
+        const s = await getDoc(doc(db, "users", uid));
+        if (s.exists()) {
+          const u = s.data();
+          rows.push(`
+            <div onclick="document.getElementById('followListModal').classList.add('hidden'); viewUserProfile('${u.uid}')" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer">
+              <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover" />
+              <div>
+                <div class="font-bold text-sm">${u.nickname}</div>
+                <div class="text-xs text-zinc-400">@${u.username}</div>
+              </div>
+            </div>
+          `);
+        }
+      }
+      body.innerHTML = rows.join('') || `<p class="text-zinc-500 text-center">لا يوجد مستخدمون</p>`;
+    };
+
+    // التعليقات + لايك لأي تعليق + الردود
+    function getVideoById(videoId) {
+      return approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
+    }
+
+    function normalizeComments(vid) {
+      if (!vid) return [];
+      vid.comments = (vid.comments || []).map((c, idx) => ({
+        id: c.id || `cmt_${idx}_${(c.nickname || 'u')}`,
+        nickname: c.nickname || 'مستخدم',
+        text: c.text || '',
+        likes: Array.isArray(c.likes) ? c.likes : [],
+        replies: Array.isArray(c.replies) ? c.replies : []
+      }));
+      return vid.comments;
+    }
+
+    window.openComments = (videoId) => {
+      activeCommentVideoId = videoId;
+      cancelReply();
+      renderCommentsList();
+      document.getElementById('commentsModal').classList.remove('hidden');
+    };
+
+    window.closeCommentsModal = () => {
+      cancelReply();
+      document.getElementById('commentsModal').classList.add('hidden');
+    };
+
+    window.setReplyTarget = (commentId, nickname) => {
+      replyingToCommentId = commentId;
+      document.getElementById('replyingToText').innerText = `الرد على: ${nickname}`;
+      document.getElementById('replyingToBanner').classList.remove('hidden');
+      document.getElementById('commentInput').focus();
+    };
+
+    window.cancelReply = () => {
+      replyingToCommentId = null;
+      document.getElementById('replyingToBanner').classList.add('hidden');
+      document.getElementById('replyingToText').innerText = "";
+    };
+
+    function renderCommentsList() {
+      const vid = getVideoById(activeCommentVideoId);
+      const comments = normalizeComments(vid);
+      const list = document.getElementById('commentsList');
+
+      if (!comments.length) {
+        list.innerHTML = `<p class="text-zinc-500 text-center">لا توجد تعليقات</p>`;
+        return;
+      }
+
+      list.innerHTML = comments.map(c => {
+        const liked = c.likes.includes(currentUser.uid);
+        const repliesHtml = (c.replies || []).map(r => `
+          <div class="bg-zinc-900/90 border-r-2 border-emerald-500 p-2 rounded-lg text-xs">
+            <span class="font-bold text-emerald-400">${r.nickname}: </span>
+            <span class="text-zinc-200">${r.text}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-zinc-800/80 p-3 rounded-xl space-y-2">
+            <div>
+              <span class="font-bold text-emerald-400 text-xs">${c.nickname}: </span>
+              <span class="text-zinc-100">${c.text}</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-zinc-400">
+              <button type="button" onclick="toggleCommentLike('${c.id}')" class="font-bold cursor-pointer ${liked ? 'text-rose-400' : 'text-zinc-300'}">
+                ${liked ? '♥' : '♡'} ${c.likes.length}
+              </button>
+              <button type="button" onclick="setReplyTarget('${c.id}', '${c.nickname.replace(/'/g, "\\'")}')" class="text-emerald-400 font-bold cursor-pointer">
+                رد (${(c.replies || []).length})
+              </button>
+            </div>
+            ${repliesHtml ? `<div class="space-y-1.5 pt-1 pr-2">${repliesHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleCommentLike = async (commentId) => {
+      const vid = getVideoById(activeCommentVideoId);
+      if (!vid) return;
+      const comments = normalizeComments(vid);
+      const target = comments.find(c => c.id === commentId);
+      if (!target) return;
+
+      const idx = target.likes.indexOf(currentUser.uid);
+      if (idx >= 0) target.likes.splice(idx, 1);
+      else target.likes.push(currentUser.uid);
+
+      renderCommentsList();
+      try {
+        await updateDoc(doc(db, "videos", vid.id), { comments });
+      } catch (err) {
+        showError("تعذر حفظ إعجاب التعليق: " + err.message);
+      }
+    };
+
+    window.postComment = async () => {
+      const text = document.getElementById('commentInput').value.trim();
+      if (!text || !activeCommentVideoId) return;
+      const vid = getVideoById(activeCommentVideoId);
+      if (!vid) return;
+
+      const comments = normalizeComments(vid);
+
+      if (replyingToCommentId) {
+        const parent = comments.find(c => c.id === replyingToCommentId);
+        if (parent) {
+          parent.replies = parent.replies || [];
+          parent.replies.push({
+            id: `rep_${Date.now()}`,
+            nickname: currentUserData.nickname,
+            text
+          });
+        }
+        cancelReply();
+      } else {
+        comments.push({
+          id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          nickname: currentUserData.nickname,
+          text,
+          likes: [],
+          replies: []
+        });
+      }
+
+      document.getElementById('commentInput').value = '';
+      renderCommentsList();
+      updateCommentCountUI(vid);
+
+      try {
+        await updateDoc(doc(db, "videos", vid.id), { comments });
+      } catch (err) {
+        showError("تعذر إرسال التعليق: " + err.message);
+      }
+    };
+
+    // الكاميرا بحد 60 ثانية وعدّاد تنازلي
+    window.startInAppCamera = async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return alert("متصفحك لا يدعم التصوير المباشر داخل الصفحة، يمكنك الاختيار من المعرض.");
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: true
+        });
+        const preview = document.getElementById('cameraPreview');
+        preview.srcObject = cameraStream;
+        document.getElementById('cameraBox').classList.remove('hidden');
+        document.getElementById('recordCamBtn').classList.remove('hidden');
+        document.getElementById('closeCamBtn').classList.remove('hidden');
+        document.getElementById('startCamBtn').classList.add('hidden');
+      } catch (err) {
+        alert("تعذر تشغيل الكاميرا داخل الموقع: " + err.message);
+      }
+    };
+
+    function clearCountdownTimer() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      document.getElementById('recordTimerBadge').classList.add('hidden');
+    }
+
+    function stopRecordingNow() {
+      clearCountdownTimer();
+      if (mediaRecorder && isRecording) {
+        isRecording = false;
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      const recBtn = document.getElementById('recordCamBtn');
+      recBtn.innerText = `بدء التصوير (${MAX_VIDEO_SECONDS} ث)`;
+      recBtn.classList.remove("bg-amber-600");
+      recBtn.classList.add("bg-red-600");
+    }
+
+    window.toggleRecording = () => {
+      if (!cameraStream) return;
+      const recBtn = document.getElementById('recordCamBtn');
+      const timerBadge = document.getElementById('recordTimerBadge');
+
+      if (!isRecording) {
+        recordedChunks = [];
+        const options = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+          ? { mimeType: "video/webm;codecs=vp8,opus" }
+          : undefined;
+        mediaRecorder = new MediaRecorder(cameraStream, options);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          const mime = mediaRecorder.mimeType || "video/webm";
+          const ext = mime.includes("mp4") ? "mp4" : "webm";
+          const blob = new Blob(recordedChunks, { type: mime });
+          selectedVideoFile = new File([blob], `recorded_${Date.now()}.${ext}`, { type: mime });
+          document.getElementById('selectedFileName').innerText = "تم تسجيل المقطع (بحد أقصى 60 ث) وجاهز للنشر.";
+          stopInAppCamera();
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        remainingSeconds = MAX_VIDEO_SECONDS;
+        timerBadge.innerText = `${remainingSeconds} ث`;
+        timerBadge.classList.remove('hidden');
+
+        recBtn.innerText = "إيقاف التصوير";
+        recBtn.classList.replace("bg-red-600", "bg-amber-600");
+
+        countdownInterval = setInterval(() => {
+          remainingSeconds -= 1;
+          if (remainingSeconds <= 0) {
+            timerBadge.innerText = "0 ث";
+            stopRecordingNow();
+          } else {
+            timerBadge.innerText = `${remainingSeconds} ث`;
+          }
+        }, 1000);
+      } else {
+        stopRecordingNow();
+      }
+    };
+
+    window.stopInAppCamera = () => {
+      clearCountdownTimer();
+      if (mediaRecorder && isRecording) {
+        isRecording = false;
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const recBtn = document.getElementById('recordCamBtn');
+      recBtn.innerText = `بدء التصوير (${MAX_VIDEO_SECONDS} ث)`;
+      recBtn.classList.remove("bg-amber-600");
+      recBtn.classList.add("bg-red-600", "hidden");
+      document.getElementById('closeCamBtn').classList.add('hidden');
+      document.getElementById('cameraBox').classList.add('hidden');
+      document.getElementById('startCamBtn').classList.remove('hidden');
+    };
+
+    window.handleFileSelect = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const tempVideo = document.createElement('video');
+      tempVideo.preload = 'metadata';
+      const objectUrl = URL.createObjectURL(file);
+      tempVideo.src = objectUrl;
+
+      tempVideo.onloadedmetadata = () => {
+        URL.revokeObjectURL(objectUrl);
+        if (tempVideo.duration > MAX_VIDEO_SECONDS + 0.5) {
+          selectedVideoFile = null;
+          e.target.value = "";
+          document.getElementById('selectedFileName').innerText = "";
+          alert(`مدة المقطع (${Math.ceil(tempVideo.duration)} ث) تتجاوز الحد المسموح وهو دقيقة واحدة (60 ث).`);
+          return;
+        }
+        selectedVideoFile = file;
+        document.getElementById('selectedFileName').innerText = `تم اختيار: ${file.name} (${Math.max(1, Math.round(tempVideo.duration))} ث)`;
+      };
+    };
+
+    window.uploadVideo = async () => {
+      if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً لا يتجاوز 60 ثانية أولاً");
+      const btn = document.getElementById('uploadBtn');
+      const status = document.getElementById('uploadStatus');
+      btn.disabled = true;
+      status.innerText = "جاري رفع المقطع، انتظر قليلاً...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedVideoFile);
+        formData.append("upload_preset", UPLOAD_PRESET);
+
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!data.secure_url) throw new Error("فشل الرفع");
+
+        await addDoc(collection(db, "videos"), {
+          videoUrl: data.secure_url,
+          publicId: data.public_id,
+          caption: document.getElementById('videoCaption').value.trim(),
+          authorId: currentUser.uid,
+          authorNickname: currentUserData.nickname,
+          authorAvatar: currentUserData.avatar,
+          status: "pending",
+          likes: [],
+          comments: [],
+          createdAt: serverTimestamp()
+        });
+
+        selectedVideoFile = null;
+        document.getElementById('selectedFileName').innerText = "";
+        document.getElementById('videoCaption').value = "";
+        status.innerText = "";
+
+        const notice = document.getElementById('profileNotice');
+        notice.innerText = "تم إرسال المقطع بنجاح وهو الآن بانتظار موافقة الإدارة.";
+        notice.classList.remove('hidden');
+        switchTab('profile');
+      } catch (err) {
+        status.innerText = "حدث خطأ: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    async function loadMyProfile() { viewUserProfile(currentUser.uid); }
+
+    window.viewUserProfile = async (uid) => {
+      pauseAllFeedVideos();
+      ['explore', 'upload', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        document.getElementById(`nav-${t}`).classList.replace('text-emerald-400', 'text-zinc-400');
+      });
+      document.getElementById('tab-profile').classList.remove('hidden');
+      document.getElementById('nav-profile').classList.replace('text-zinc-400', 'text-emerald-400');
+
+      const snap = await getDoc(doc(db, "users", uid));
+      if (!snap.exists()) return;
+      const u = snap.data();
+      viewedProfileUser = u;
+      const isMe = uid === currentUser.uid;
+
+      document.getElementById('backToMyProfileBtn').classList.toggle('hidden', isMe);
+      document.getElementById('profileHeaderUser').innerText = u.username;
+      document.getElementById('profileAvatar').src = u.avatar;
+      document.getElementById('profileNickname').innerText = u.nickname;
+      const linkEl = document.getElementById('profileLink');
+      if (u.link) { linkEl.href = u.link; linkEl.innerText = u.link; linkEl.classList.remove('hidden'); }
+      else { linkEl.classList.add('hidden'); }
+
+      document.getElementById('statFollowing').innerText = (u.following || []).length;
+      document.getElementById('statFollowers').innerText = (u.followers || []).length;
+
+      document.getElementById('ownerActions').classList.toggle('hidden', !isMe);
+      document.getElementById('otherUserActions').classList.toggle('hidden', isMe);
+
+      if (!isMe) {
+        const isFollowing = (currentUserData.following || []).includes(uid);
+        const fBtn = document.getElementById('profileFollowBtn');
+        fBtn.innerText = isFollowing ? 'تتابعه' : 'متابعة';
+        fBtn.className = `px-6 py-2 rounded-xl text-sm font-bold cursor-pointer ${isFollowing ? 'bg-zinc-700 text-white' : 'bg-emerald-600 text-white'}`;
+      }
+
+      if (u.isPrivate && !isMe) {
+        document.getElementById('statPosts').innerText = 0;
+        document.getElementById('profileVideosGrid').innerHTML = `<div class="col-span-3 text-center py-10 text-zinc-500">هذا الحساب خاص</div>`;
+        return;
+      }
+
+      const q = query(collection(db, "videos"), where("authorId", "==", uid), where("status", "==", "approved"));
+      const vSnap = await getDocs(q);
+      currentProfileVideos = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('statPosts').innerText = currentProfileVideos.length;
+
+      document.getElementById('profileVideosGrid').innerHTML = currentProfileVideos.map(v => `
+        <div class="aspect-[9/16] bg-zinc-900 overflow-hidden relative rounded-md">
+          <video onclick="openSingleVideoModal('${v.id}')" src="${v.videoUrl}" class="w-full h-full object-cover cursor-pointer" preload="metadata"></video>
+          ${isMe ? `
+            <button type="button" onclick="event.stopPropagation(); deleteOwnVideo('${v.id}')" class="absolute top-1.5 left-1.5 px-2 py-0.5 bg-red-600/90 text-white text-[10px] font-bold rounded cursor-pointer">
+              حذف
+            </button>` : ''}
+        </div>
+      `).join('');
+    };
+
+    window.deleteOwnVideo = async (videoId) => {
+      if (!confirm("هل أنت متأكد من حذف هذا المقطع؟")) return;
+      try {
+        await deleteDoc(doc(db, "videos", videoId));
+        approvedVideos = approvedVideos.filter(v => v.id !== videoId);
+        if (viewedProfileUser) {
+          await viewUserProfile(viewedProfileUser.uid);
+        }
+      } catch (err) {
+        showError("تعذر حذف المقطع: " + err.message);
+      }
+    };
+
+    window.openSingleVideoModal = (videoId) => {
+      const vid = getVideoById(videoId);
+      if (!vid) return;
+      activeSingleVideoId = videoId;
+      document.getElementById('singleVideoAuthor').innerText = vid.authorNickname || 'الناشر';
+      const player = document.getElementById('singleVideoPlayer');
+      player.src = vid.videoUrl;
+      player.play().catch(() => {});
+      renderSingleVideoMeta(vid);
+      document.getElementById('singleVideoModal').classList.remove('hidden');
+    };
+
+    function renderSingleVideoMeta(vid) {
+      const isLiked = (vid.likes || []).includes(currentUser.uid);
+      document.getElementById('singleVideoCaption').innerText = vid.caption || '';
+      document.getElementById('singleVideoLikeBtn').innerText = `${isLiked ? '♥' : '♡'} ${(vid.likes || []).length}`;
+      document.getElementById('singleVideoLikeBtn').onclick = () => toggleLike(vid.id);
+      document.getElementById('singleVideoCommentBtn').innerText = `التعليقات (${countTotalComments(vid)})`;
+      document.getElementById('singleVideoCommentBtn').onclick = () => openComments(vid.id);
+    }
+
+    window.closeSingleVideoModal = () => {
+      const player = document.getElementById('singleVideoPlayer');
+      player.pause();
+      player.src = "";
+      activeSingleVideoId = null;
+      document.getElementById('singleVideoModal').classList.add('hidden');
+    };
+
+    window.openReportModal = () => {
+      if (!viewedProfileUser || viewedProfileUser.uid === currentUser.uid) return;
+      document.getElementById('reportTargetLabel').innerText = `بلاغ ضد الحساب: ${viewedProfileUser.nickname} (${viewedProfileUser.username})`;
+      document.getElementById('reportReasonInput').value = "";
+      document.getElementById('reportModal').classList.remove('hidden');
+    };
+
+    window.submitAccountReport = async () => {
+      const reason = document.getElementById('reportReasonInput').value.trim();
+      if (!reason) return alert("اكتب سبب البلاغ أولاً");
+      if (!viewedProfileUser) return;
+
+      const btn = document.getElementById('submitReportBtn');
+      btn.disabled = true;
+
+      try {
+        await addDoc(collection(db, "reports"), {
+          reportedUserId: viewedProfileUser.uid,
+          reportedNickname: viewedProfileUser.nickname || "",
+          reportedUsername: viewedProfileUser.username || "",
+          reporterId: currentUser.uid,
+          reporterNickname: currentUserData?.nickname || "",
+          reason,
+          status: "open",
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById('reportModal').classList.add('hidden');
+        alert("تم إرسال البلاغ للإدارة بنجاح.");
+      } catch (err) {
+        showError("تعذر إرسال البلاغ: " + err.message);
+        alert("حدث خطأ أثناء إرسال البلاغ: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.openEditModal = () => {
+      document.getElementById('editNickname').value = currentUserData.nickname;
+      document.getElementById('editUsername').value = currentUserData.username;
+      document.getElementById('editAvatarUrl').value = currentUserData.avatar;
+      document.getElementById('editBioLink').value = currentUserData.link || "";
+      document.getElementById('editModal').classList.remove('hidden');
+    };
+
+    window.saveProfileEdits = async () => {
+      const nickname = document.getElementById('editNickname').value.trim();
+      const check = validateUsername(document.getElementById('editUsername').value);
+      if (!nickname) return alert("اللقب مطلوب");
+      if (!check.ok) return alert(check.msg);
+
+      const updates = {
+        nickname,
+        username: check.value,
+        avatar: document.getElementById('editAvatarUrl').value.trim() || currentUserData.avatar,
+        link: document.getElementById('editBioLink').value.trim()
+      };
+      await updateDoc(doc(db, "users", currentUser.uid), updates);
+      currentUserData = { ...currentUserData, ...updates };
+      document.getElementById('editModal').classList.add('hidden');
+      loadMyProfile();
+    };
+
+    window.openSettings = () => {
+      document.getElementById('privateToggle').checked = currentUserData.isPrivate || false;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    };
+    window.togglePrivateAccount = async () => {
+      const val = document.getElementById('privateToggle').checked;
+      await updateDoc(doc(db, "users", currentUser.uid), { isPrivate: val });
+      currentUserData.isPrivate = val;
+    };
+    window.logoutUser = async () => { await signOut(auth); location.reload(); };
+    window.switchAccount = async () => { await signOut(auth); location.reload(); };
+    window.deleteMyAccount = async () => {
+      if (!confirm("هل أنت متأكد من حذف حسابك نهائياً؟")) return;
+      await deleteDoc(doc(db, "users", currentUser.uid));
+      await deleteUser(currentUser);
+      location.reload();
+    };
+
+    initTermsGate();
   </script>
 </body>
 </html>
