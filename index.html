@@ -88,18 +88,21 @@
 
     <!-- تبويب 2: نشر + -->
     <div id="tab-upload" class="hidden h-full overflow-y-auto p-5 pt-8 pb-24 space-y-4">
-      <h2 class="text-xl font-bold text-center">نشر مقطع جديد</h2>
+      <h2 class="text-xl font-bold text-center">نشر مقطع جديد (الحد الأقصى 60 ث)</h2>
       <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
         <div class="space-y-2">
-          <div id="cameraBox" class="hidden rounded-xl overflow-hidden bg-black border border-zinc-700">
+          <div id="cameraBox" class="hidden rounded-xl overflow-hidden bg-black border border-zinc-700 relative">
             <video id="cameraPreview" autoplay playsinline muted class="w-full h-64 object-cover"></video>
+            <div id="recordTimerBadge" class="hidden absolute top-2 right-2 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold">
+              60 ث
+            </div>
           </div>
           <div class="flex gap-2">
             <button id="startCamBtn" type="button" onclick="startInAppCamera()" class="flex-1 py-3 bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 rounded-xl text-center text-sm font-bold cursor-pointer">
               فتح الكاميرا بالداخل
             </button>
             <button id="recordCamBtn" type="button" onclick="toggleRecording()" class="hidden flex-1 py-3 bg-red-600 text-white rounded-xl text-center text-sm font-bold cursor-pointer">
-              بدء التصوير
+              بدء التصوير (60 ث)
             </button>
             <button id="closeCamBtn" type="button" onclick="stopInAppCamera()" class="hidden px-4 py-3 bg-zinc-800 text-zinc-200 rounded-xl text-sm font-bold cursor-pointer">
               إغلاق
@@ -108,7 +111,7 @@
         </div>
 
         <label class="block w-full py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl text-center text-sm font-bold cursor-pointer">
-          اختيار مقطع من المعرض
+          اختيار مقطع من المعرض (حتى 60 ث)
           <input type="file" accept="video/*" class="hidden" onchange="handleFileSelect(event)" />
         </label>
 
@@ -142,7 +145,6 @@
         <h3 id="profileNickname" class="text-lg font-bold">اللقب</h3>
         <a id="profileLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-400 underline hidden">الرابط</a>
 
-        <!-- الإحصائيات: أتابع / يتابعوني / منشور -->
         <div class="flex gap-8 text-center py-2">
           <button type="button" onclick="openFollowList('following')" class="cursor-pointer">
             <div id="statFollowing" class="font-bold">0</div>
@@ -158,7 +160,6 @@
           </div>
         </div>
 
-        <!-- أزرار صاحب الحساب أو حساب شخص آخر -->
         <div id="ownerActions" class="flex gap-2">
           <button id="editProfileBtn" type="button" onclick="openEditModal()" class="px-8 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold cursor-pointer">
             تعديل الحساب
@@ -175,7 +176,7 @@
         </div>
       </div>
 
-      <div id="profileVideosGrid" class="grid grid-cols-3 gap-1 p-1"></div>
+      <div id="profileVideosGrid" class="grid grid-cols-3 gap-1.5 p-1.5"></div>
     </div>
 
     <!-- الشريط السفلي -->
@@ -225,16 +226,20 @@
     </div>
   </div>
 
-  <!-- نافذة التعليقات (تغلق عند الضغط في الفراغ الخارجي) -->
+  <!-- نافذة التعليقات (مع لايك لكل تعليق + ردود متداخلة + إغلاق عند الضغط بالفراغ) -->
   <div id="commentsModal" onclick="if (event.target === this) closeCommentsModal()" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end justify-center">
-    <div class="bg-zinc-900 rounded-t-2xl max-w-md w-full p-4 h-2/3 flex flex-col">
+    <div class="bg-zinc-900 rounded-t-2xl max-w-md w-full p-4 h-3/4 flex flex-col">
       <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
         <span class="font-bold text-sm">التعليقات</span>
         <button type="button" onclick="closeCommentsModal()" class="cursor-pointer">إغلاق</button>
       </div>
-      <div id="commentsList" class="flex-1 overflow-y-auto py-3 space-y-2 text-sm"></div>
-      <div class="flex gap-2 pt-2">
-        <input id="commentInput" type="text" placeholder="اكتب تعليقاً..." class="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none text-white" />
+      <div id="replyingToBanner" class="hidden mt-2 px-3 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-700/50 flex justify-between items-center text-xs text-emerald-300">
+        <span id="replyingToText"></span>
+        <button type="button" onclick="cancelReply()" class="text-zinc-300 cursor-pointer">إلغاء الرد</button>
+      </div>
+      <div id="commentsList" class="flex-1 overflow-y-auto py-3 space-y-3 text-sm"></div>
+      <div class="flex gap-2 pt-2 border-t border-zinc-800">
+        <input id="commentInput" type="text" placeholder="اكتب تعليقاً أو رداً..." class="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none text-white" />
         <button type="button" onclick="postComment()" class="px-4 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">إرسال</button>
       </div>
     </div>
@@ -269,7 +274,7 @@
       <p id="reportTargetLabel" class="text-xs text-zinc-400 text-center"></p>
       <textarea id="reportReasonInput" rows="4" placeholder="اكتب سبب البلاغ بوضوح..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none text-white"></textarea>
       <div class="flex gap-2">
-        <button type="button" onclick="submitAccountReport()" class="flex-1 py-2.5 bg-red-600 rounded-xl font-bold text-sm cursor-pointer">إرسال البلاغ</button>
+        <button id="submitReportBtn" type="button" onclick="submitAccountReport()" class="flex-1 py-2.5 bg-red-600 rounded-xl font-bold text-sm cursor-pointer">إرسال البلاغ</button>
         <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')" class="flex-1 py-2.5 bg-zinc-800 rounded-xl text-sm cursor-pointer">إلغاء</button>
       </div>
     </div>
@@ -326,6 +331,7 @@
     const CLOUD_NAME = "gfwrhete";
     const UPLOAD_PRESET = "videos_preset";
     const TERMS_STORAGE_KEY = "qayyim_terms_accepted_v1";
+    const MAX_VIDEO_SECONDS = 60;
 
     let currentUser = null;
     let currentUserData = null;
@@ -334,16 +340,19 @@
     let currentProfileVideos = [];
     let selectedVideoFile = null;
     let activeCommentVideoId = null;
+    let replyingToCommentId = null;
     let activeSingleVideoId = null;
     let videoObserver = null;
     let isMuted = false;
 
+    // كاميرا + عداد تنازلي 60 ثانية
     let cameraStream = null;
     let mediaRecorder = null;
     let recordedChunks = [];
     let isRecording = false;
+    let countdownInterval = null;
+    let remainingSeconds = MAX_VIDEO_SECONDS;
 
-    // التحقق من شروط اليوزر: 3 أحرف فأكثر، حرف واحد على الأقل، مسموح عربي/إنجليزي/أرقام/_ - .
     function validateUsername(raw) {
       const cleaned = (raw || "").trim().replace(/^@+/, "");
       if (cleaned.length < 3) {
@@ -383,16 +392,6 @@
       try { await signInWithPopup(auth, new OAuthProvider('apple.com')); }
       catch (e) { alert("تأكد من تفعيل Apple في Firebase: " + e.message); }
     };
-
-    async function sendInboxMessage(targetUid, title, body) {
-      await addDoc(collection(db, "inbox"), {
-        targetUid,
-        title,
-        body,
-        read: false,
-        createdAt: serverTimestamp()
-      });
-    }
 
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -550,6 +549,15 @@
       renderExplore();
     }
 
+    function countTotalComments(vid) {
+      const list = vid?.comments || [];
+      let total = list.length;
+      for (const c of list) {
+        total += (c.replies || []).length;
+      }
+      return total;
+    }
+
     window.renderExplore = () => {
       const term = document.getElementById('searchInput').value.toLowerCase();
       const feed = document.getElementById('videosFeed');
@@ -572,9 +580,9 @@
                 <span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span>
                 <span class="text-xs">${(v.likes || []).length}</span>
               </button>
-              <button type="button" onclick="openComments('${v.id}')" class="flex flex-col items-center cursor-pointer">
+              <button id="comment-count-btn-${v.id}" type="button" onclick="openComments('${v.id}')" class="flex flex-col items-center cursor-pointer">
                 <span class="text-xs font-bold">تعليق</span>
-                <span class="text-xs">${(v.comments || []).length}</span>
+                <span class="text-xs">${countTotalComments(v)}</span>
               </button>
             </div>
             <div class="absolute right-3 bottom-16 left-16 z-10 space-y-1">
@@ -598,6 +606,16 @@
       const btn = document.getElementById(`like-btn-${videoId}`);
       if (!btn) return;
       btn.innerHTML = `<span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span><span class="text-xs">${count}</span>`;
+    }
+
+    function updateCommentCountUI(vid) {
+      const btn = document.getElementById(`comment-count-btn-${vid.id}`);
+      if (btn) {
+        btn.innerHTML = `<span class="text-xs font-bold">تعليق</span><span class="text-xs">${countTotalComments(vid)}</span>`;
+      }
+      if (activeSingleVideoId === vid.id) {
+        renderSingleVideoMeta(vid);
+      }
     }
 
     window.toggleLike = async (videoId) => {
@@ -627,19 +645,23 @@
     };
 
     window.toggleFollow = async (targetUid) => {
-      if (targetUid === currentUser.uid) return;
+      if (!targetUid || targetUid === currentUser.uid) return;
       const following = (currentUserData.following || []).includes(targetUid);
-      await updateDoc(doc(db, "users", currentUser.uid), {
-        following: following ? arrayRemove(targetUid) : arrayUnion(targetUid)
-      });
-      await updateDoc(doc(db, "users", targetUid), {
-        followers: following ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
-      });
-      const updated = await getDoc(doc(db, "users", currentUser.uid));
-      currentUserData = updated.data();
-      renderExplore();
-      if (viewedProfileUser && viewedProfileUser.uid === targetUid) {
-        viewUserProfile(targetUid);
+      try {
+        await updateDoc(doc(db, "users", currentUser.uid), {
+          following: following ? arrayRemove(targetUid) : arrayUnion(targetUid)
+        });
+        await updateDoc(doc(db, "users", targetUid), {
+          followers: following ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        });
+        const updated = await getDoc(doc(db, "users", currentUser.uid));
+        currentUserData = updated.data();
+        renderExplore();
+        if (viewedProfileUser && viewedProfileUser.uid === targetUid) {
+          await viewUserProfile(targetUid);
+        }
+      } catch (err) {
+        showError("تعذر تحديث المتابعة: " + err.message);
       }
     };
 
@@ -681,37 +703,147 @@
       body.innerHTML = rows.join('') || `<p class="text-zinc-500 text-center">لا يوجد مستخدمون</p>`;
     };
 
+    // التعليقات + لايك لأي تعليق + الردود
+    function getVideoById(videoId) {
+      return approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
+    }
+
+    function normalizeComments(vid) {
+      if (!vid) return [];
+      vid.comments = (vid.comments || []).map((c, idx) => ({
+        id: c.id || `cmt_${idx}_${(c.nickname || 'u')}`,
+        nickname: c.nickname || 'مستخدم',
+        text: c.text || '',
+        likes: Array.isArray(c.likes) ? c.likes : [],
+        replies: Array.isArray(c.replies) ? c.replies : []
+      }));
+      return vid.comments;
+    }
+
     window.openComments = (videoId) => {
       activeCommentVideoId = videoId;
-      const vid = approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
-      document.getElementById('commentsList').innerHTML = (vid?.comments || []).map(c =>
-        `<div class="bg-zinc-800 p-2.5 rounded-xl"><span class="font-bold text-emerald-400 text-xs">${c.nickname}: </span><span>${c.text}</span></div>`
-      ).join('') || '<p class="text-zinc-500 text-center">لا توجد تعليقات</p>';
+      cancelReply();
+      renderCommentsList();
       document.getElementById('commentsModal').classList.remove('hidden');
     };
 
     window.closeCommentsModal = () => {
+      cancelReply();
       document.getElementById('commentsModal').classList.add('hidden');
+    };
+
+    window.setReplyTarget = (commentId, nickname) => {
+      replyingToCommentId = commentId;
+      document.getElementById('replyingToText').innerText = `الرد على: ${nickname}`;
+      document.getElementById('replyingToBanner').classList.remove('hidden');
+      document.getElementById('commentInput').focus();
+    };
+
+    window.cancelReply = () => {
+      replyingToCommentId = null;
+      document.getElementById('replyingToBanner').classList.add('hidden');
+      document.getElementById('replyingToText').innerText = "";
+    };
+
+    function renderCommentsList() {
+      const vid = getVideoById(activeCommentVideoId);
+      const comments = normalizeComments(vid);
+      const list = document.getElementById('commentsList');
+
+      if (!comments.length) {
+        list.innerHTML = `<p class="text-zinc-500 text-center">لا توجد تعليقات</p>`;
+        return;
+      }
+
+      list.innerHTML = comments.map(c => {
+        const liked = c.likes.includes(currentUser.uid);
+        const repliesHtml = (c.replies || []).map(r => `
+          <div class="bg-zinc-900/90 border-r-2 border-emerald-500 p-2 rounded-lg text-xs">
+            <span class="font-bold text-emerald-400">${r.nickname}: </span>
+            <span class="text-zinc-200">${r.text}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-zinc-800/80 p-3 rounded-xl space-y-2">
+            <div>
+              <span class="font-bold text-emerald-400 text-xs">${c.nickname}: </span>
+              <span class="text-zinc-100">${c.text}</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-zinc-400">
+              <button type="button" onclick="toggleCommentLike('${c.id}')" class="font-bold cursor-pointer ${liked ? 'text-rose-400' : 'text-zinc-300'}">
+                ${liked ? '♥' : '♡'} ${c.likes.length}
+              </button>
+              <button type="button" onclick="setReplyTarget('${c.id}', '${c.nickname.replace(/'/g, "\\'")}')" class="text-emerald-400 font-bold cursor-pointer">
+                رد (${(c.replies || []).length})
+              </button>
+            </div>
+            ${repliesHtml ? `<div class="space-y-1.5 pt-1 pr-2">${repliesHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleCommentLike = async (commentId) => {
+      const vid = getVideoById(activeCommentVideoId);
+      if (!vid) return;
+      const comments = normalizeComments(vid);
+      const target = comments.find(c => c.id === commentId);
+      if (!target) return;
+
+      const idx = target.likes.indexOf(currentUser.uid);
+      if (idx >= 0) target.likes.splice(idx, 1);
+      else target.likes.push(currentUser.uid);
+
+      renderCommentsList();
+      try {
+        await updateDoc(doc(db, "videos", vid.id), { comments });
+      } catch (err) {
+        showError("تعذر حفظ إعجاب التعليق: " + err.message);
+      }
     };
 
     window.postComment = async () => {
       const text = document.getElementById('commentInput').value.trim();
       if (!text || !activeCommentVideoId) return;
-      const newComment = { nickname: currentUserData.nickname, text };
-      await updateDoc(doc(db, "videos", activeCommentVideoId), {
-        comments: arrayUnion(newComment)
-      });
-      const vid = approvedVideos.find(v => v.id === activeCommentVideoId) || currentProfileVideos.find(v => v.id === activeCommentVideoId);
-      if (vid) {
-        vid.comments = vid.comments || [];
-        vid.comments.push(newComment);
-        if (activeSingleVideoId === activeCommentVideoId) renderSingleVideoMeta(vid);
+      const vid = getVideoById(activeCommentVideoId);
+      if (!vid) return;
+
+      const comments = normalizeComments(vid);
+
+      if (replyingToCommentId) {
+        const parent = comments.find(c => c.id === replyingToCommentId);
+        if (parent) {
+          parent.replies = parent.replies || [];
+          parent.replies.push({
+            id: `rep_${Date.now()}`,
+            nickname: currentUserData.nickname,
+            text
+          });
+        }
+        cancelReply();
+      } else {
+        comments.push({
+          id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          nickname: currentUserData.nickname,
+          text,
+          likes: [],
+          replies: []
+        });
       }
+
       document.getElementById('commentInput').value = '';
-      openComments(activeCommentVideoId);
+      renderCommentsList();
+      updateCommentCountUI(vid);
+
+      try {
+        await updateDoc(doc(db, "videos", vid.id), { comments });
+      } catch (err) {
+        showError("تعذر إرسال التعليق: " + err.message);
+      }
     };
 
-    // الكاميرا داخل الموقع
+    // الكاميرا بحد 60 ثانية وعدّاد تنازلي
     window.startInAppCamera = async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -732,9 +864,30 @@
       }
     };
 
+    function clearCountdownTimer() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      document.getElementById('recordTimerBadge').classList.add('hidden');
+    }
+
+    function stopRecordingNow() {
+      clearCountdownTimer();
+      if (mediaRecorder && isRecording) {
+        isRecording = false;
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      const recBtn = document.getElementById('recordCamBtn');
+      recBtn.innerText = `بدء التصوير (${MAX_VIDEO_SECONDS} ث)`;
+      recBtn.classList.remove("bg-amber-600");
+      recBtn.classList.add("bg-red-600");
+    }
+
     window.toggleRecording = () => {
       if (!cameraStream) return;
       const recBtn = document.getElementById('recordCamBtn');
+      const timerBadge = document.getElementById('recordTimerBadge');
 
       if (!isRecording) {
         recordedChunks = [];
@@ -750,22 +903,35 @@
           const ext = mime.includes("mp4") ? "mp4" : "webm";
           const blob = new Blob(recordedChunks, { type: mime });
           selectedVideoFile = new File([blob], `recorded_${Date.now()}.${ext}`, { type: mime });
-          document.getElementById('selectedFileName').innerText = "تم تسجيل المقطع داخل الموقع وجاهز للنشر.";
+          document.getElementById('selectedFileName').innerText = "تم تسجيل المقطع (بحد أقصى 60 ث) وجاهز للنشر.";
           stopInAppCamera();
         };
+
         mediaRecorder.start();
         isRecording = true;
+        remainingSeconds = MAX_VIDEO_SECONDS;
+        timerBadge.innerText = `${remainingSeconds} ث`;
+        timerBadge.classList.remove('hidden');
+
         recBtn.innerText = "إيقاف التصوير";
         recBtn.classList.replace("bg-red-600", "bg-amber-600");
+
+        countdownInterval = setInterval(() => {
+          remainingSeconds -= 1;
+          if (remainingSeconds <= 0) {
+            timerBadge.innerText = "0 ث";
+            stopRecordingNow();
+          } else {
+            timerBadge.innerText = `${remainingSeconds} ث`;
+          }
+        }, 1000);
       } else {
-        mediaRecorder.stop();
-        isRecording = false;
-        recBtn.innerText = "بدء التصوير";
-        recBtn.classList.replace("bg-amber-600", "bg-red-600");
+        stopRecordingNow();
       }
     };
 
     window.stopInAppCamera = () => {
+      clearCountdownTimer();
       if (mediaRecorder && isRecording) {
         isRecording = false;
         try { mediaRecorder.stop(); } catch (_) {}
@@ -775,7 +941,7 @@
         cameraStream = null;
       }
       const recBtn = document.getElementById('recordCamBtn');
-      recBtn.innerText = "بدء التصوير";
+      recBtn.innerText = `بدء التصوير (${MAX_VIDEO_SECONDS} ث)`;
       recBtn.classList.remove("bg-amber-600");
       recBtn.classList.add("bg-red-600", "hidden");
       document.getElementById('closeCamBtn').classList.add('hidden');
@@ -784,14 +950,30 @@
     };
 
     window.handleFileSelect = (e) => {
-      selectedVideoFile = e.target.files[0];
-      if (selectedVideoFile) {
-        document.getElementById('selectedFileName').innerText = "تم اختيار: " + selectedVideoFile.name;
-      }
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const tempVideo = document.createElement('video');
+      tempVideo.preload = 'metadata';
+      const objectUrl = URL.createObjectURL(file);
+      tempVideo.src = objectUrl;
+
+      tempVideo.onloadedmetadata = () => {
+        URL.revokeObjectURL(objectUrl);
+        if (tempVideo.duration > MAX_VIDEO_SECONDS + 0.5) {
+          selectedVideoFile = null;
+          e.target.value = "";
+          document.getElementById('selectedFileName').innerText = "";
+          alert(`مدة المقطع (${Math.ceil(tempVideo.duration)} ث) تتجاوز الحد المسموح وهو دقيقة واحدة (60 ث).`);
+          return;
+        }
+        selectedVideoFile = file;
+        document.getElementById('selectedFileName').innerText = `تم اختيار: ${file.name} (${Math.max(1, Math.round(tempVideo.duration))} ث)`;
+      };
     };
 
     window.uploadVideo = async () => {
-      if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً من المعرض أولاً");
+      if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً لا يتجاوز 60 ثانية أولاً");
       const btn = document.getElementById('uploadBtn');
       const status = document.getElementById('uploadStatus');
       btn.disabled = true;
@@ -887,15 +1069,32 @@
       currentProfileVideos = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       document.getElementById('statPosts').innerText = currentProfileVideos.length;
 
-      document.getElementById('profileVideosGrid').innerHTML = currentProfileVideos.map(v =>
-        `<div onclick="openSingleVideoModal('${v.id}')" class="aspect-[9/16] bg-zinc-900 overflow-hidden cursor-pointer relative">
-          <video src="${v.videoUrl}" class="w-full h-full object-cover pointer-events-none" preload="metadata"></video>
-        </div>`
-      ).join('');
+      document.getElementById('profileVideosGrid').innerHTML = currentProfileVideos.map(v => `
+        <div class="aspect-[9/16] bg-zinc-900 overflow-hidden relative rounded-md">
+          <video onclick="openSingleVideoModal('${v.id}')" src="${v.videoUrl}" class="w-full h-full object-cover cursor-pointer" preload="metadata"></video>
+          ${isMe ? `
+            <button type="button" onclick="event.stopPropagation(); deleteOwnVideo('${v.id}')" class="absolute top-1.5 left-1.5 px-2 py-0.5 bg-red-600/90 text-white text-[10px] font-bold rounded cursor-pointer">
+              حذف
+            </button>` : ''}
+        </div>
+      `).join('');
+    };
+
+    window.deleteOwnVideo = async (videoId) => {
+      if (!confirm("هل أنت متأكد من حذف هذا المقطع؟")) return;
+      try {
+        await deleteDoc(doc(db, "videos", videoId));
+        approvedVideos = approvedVideos.filter(v => v.id !== videoId);
+        if (viewedProfileUser) {
+          await viewUserProfile(viewedProfileUser.uid);
+        }
+      } catch (err) {
+        showError("تعذر حذف المقطع: " + err.message);
+      }
     };
 
     window.openSingleVideoModal = (videoId) => {
-      const vid = currentProfileVideos.find(v => v.id === videoId) || approvedVideos.find(v => v.id === videoId);
+      const vid = getVideoById(videoId);
       if (!vid) return;
       activeSingleVideoId = videoId;
       document.getElementById('singleVideoAuthor').innerText = vid.authorNickname || 'الناشر';
@@ -911,7 +1110,7 @@
       document.getElementById('singleVideoCaption').innerText = vid.caption || '';
       document.getElementById('singleVideoLikeBtn').innerText = `${isLiked ? '♥' : '♡'} ${(vid.likes || []).length}`;
       document.getElementById('singleVideoLikeBtn').onclick = () => toggleLike(vid.id);
-      document.getElementById('singleVideoCommentBtn').innerText = `التعليقات (${(vid.comments || []).length})`;
+      document.getElementById('singleVideoCommentBtn').innerText = `التعليقات (${countTotalComments(vid)})`;
       document.getElementById('singleVideoCommentBtn').onclick = () => openComments(vid.id);
     }
 
@@ -935,19 +1134,29 @@
       if (!reason) return alert("اكتب سبب البلاغ أولاً");
       if (!viewedProfileUser) return;
 
-      await addDoc(collection(db, "reports"), {
-        reportedUserId: viewedProfileUser.uid,
-        reportedNickname: viewedProfileUser.nickname,
-        reportedUsername: viewedProfileUser.username,
-        reporterId: currentUser.uid,
-        reporterNickname: currentUserData.nickname,
-        reason,
-        status: "open",
-        createdAt: serverTimestamp()
-      });
+      const btn = document.getElementById('submitReportBtn');
+      btn.disabled = true;
 
-      document.getElementById('reportModal').classList.add('hidden');
-      alert("تم إرسال البلاغ للإدارة بنجاح.");
+      try {
+        await addDoc(collection(db, "reports"), {
+          reportedUserId: viewedProfileUser.uid,
+          reportedNickname: viewedProfileUser.nickname || "",
+          reportedUsername: viewedProfileUser.username || "",
+          reporterId: currentUser.uid,
+          reporterNickname: currentUserData?.nickname || "",
+          reason,
+          status: "open",
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById('reportModal').classList.add('hidden');
+        alert("تم إرسال البلاغ للإدارة بنجاح.");
+      } catch (err) {
+        showError("تعذر إرسال البلاغ: " + err.message);
+        alert("حدث خطأ أثناء إرسال البلاغ: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     };
 
     window.openEditModal = () => {
