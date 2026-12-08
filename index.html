@@ -29,11 +29,10 @@
 </head>
 <body class="bg-zinc-950 text-white select-none">
 
-  <!-- شريط تنبيه الأخطاء إن وُجدت -->
   <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[60] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
 
   <!-- 1. شاشة الشروط الإجبارية -->
-  <div id="termsModal" class="fixed inset-0 bg-zinc-950 z-50 flex items-center justify-center p-5">
+  <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex items-center justify-center p-5">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
       <h2 class="text-xl font-bold text-emerald-400">شروط وضوابط الاستخدام</h2>
       <div class="text-sm text-zinc-200 space-y-2 text-right bg-zinc-800/80 p-4 rounded-xl leading-relaxed">
@@ -78,25 +77,45 @@
 
     <!-- تبويب 1: الإكسبلور (يمين) -->
     <div id="tab-explore" class="h-full">
-      <div class="fixed top-0 max-w-md w-full z-20 p-3 bg-gradient-to-b from-black/80 to-transparent">
-        <input id="searchInput" oninput="renderExplore()" type="text" placeholder="ابحث بالوصف أو اللقب..." class="w-full bg-zinc-900/80 border border-zinc-700 rounded-full px-4 py-2 text-sm outline-none text-white" />
+      <div class="fixed top-0 max-w-md w-full z-20 p-3 bg-gradient-to-b from-black/80 to-transparent flex gap-2 items-center">
+        <input id="searchInput" oninput="renderExplore()" type="text" placeholder="ابحث بالوصف أو اللقب..." class="flex-1 bg-zinc-900/80 border border-zinc-700 rounded-full px-4 py-2 text-sm outline-none text-white" />
+        <button type="button" onclick="toggleMuteAll()" id="muteBtn" class="bg-zinc-900/80 border border-zinc-700 rounded-full px-3 py-2 text-xs font-bold cursor-pointer">
+          كتم الصوت
+        </button>
       </div>
       <div id="videosFeed" class="snap-container"></div>
     </div>
 
     <!-- تبويب 2: نشر + (وسط) -->
-    <div id="tab-upload" class="hidden p-5 pt-10 space-y-5">
+    <div id="tab-upload" class="hidden h-full overflow-y-auto p-5 pt-8 pb-24 space-y-4">
       <h2 class="text-xl font-bold text-center">نشر مقطع جديد</h2>
       <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
-        <label class="block w-full py-4 bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 rounded-xl text-center font-bold cursor-pointer">
-          تصوير مقطع مباشر بالكاميرا
-          <input type="file" accept="video/*" capture="environment" class="hidden" onchange="handleFileSelect(event)" />
-        </label>
-        <label class="block w-full py-4 bg-zinc-800 border border-zinc-700 rounded-xl text-center font-bold cursor-pointer">
+
+        <!-- تصوير داخلي مباشر داخل الموقع -->
+        <div class="space-y-2">
+          <div id="cameraBox" class="hidden rounded-xl overflow-hidden bg-black border border-zinc-700">
+            <video id="cameraPreview" autoplay playsinline muted class="w-full h-64 object-cover"></video>
+          </div>
+          <div class="flex gap-2">
+            <button id="startCamBtn" type="button" onclick="startInAppCamera()" class="flex-1 py-3 bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 rounded-xl text-center text-sm font-bold cursor-pointer">
+              فتح الكاميرا بالداخل
+            </button>
+            <button id="recordCamBtn" type="button" onclick="toggleRecording()" class="hidden flex-1 py-3 bg-red-600 text-white rounded-xl text-center text-sm font-bold cursor-pointer">
+              بدء التصوير
+            </button>
+            <button id="closeCamBtn" type="button" onclick="stopInAppCamera()" class="hidden px-4 py-3 bg-zinc-800 text-zinc-200 rounded-xl text-sm font-bold cursor-pointer">
+              إغلاق
+            </button>
+          </div>
+        </div>
+
+        <!-- اختيار مقطع من المعرض -->
+        <label class="block w-full py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl text-center text-sm font-bold cursor-pointer">
           اختيار مقطع من المعرض
           <input type="file" accept="video/*" class="hidden" onchange="handleFileSelect(event)" />
         </label>
-        <p id="selectedFileName" class="text-xs text-center text-zinc-400"></p>
+
+        <p id="selectedFileName" class="text-xs text-center text-emerald-400"></p>
         <textarea id="videoCaption" rows="3" placeholder="اكتب وصفاً للمقطع..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-sm text-white"></textarea>
         <button id="uploadBtn" type="button" onclick="uploadVideo()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold cursor-pointer">إرسال للمراجعة والنشر</button>
         <p id="uploadStatus" class="text-xs text-center text-amber-400"></p>
@@ -109,6 +128,8 @@
         <span id="profileHeaderUser" class="font-bold text-sm" dir="ltr">@user</span>
         <button type="button" onclick="openSettings()" class="px-3 py-1.5 bg-zinc-900 rounded-xl text-xs cursor-pointer">الإعدادات</button>
       </div>
+
+      <div id="profileNotice" class="hidden mx-4 mt-3 p-3 rounded-xl bg-emerald-950/70 border border-emerald-600/50 text-xs text-emerald-300 text-center"></div>
 
       <div class="flex flex-col items-center p-5 space-y-3">
         <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=10b981&color=fff" class="w-24 h-24 rounded-full object-cover border-2 border-emerald-500" />
@@ -221,14 +242,33 @@
 
     const CLOUD_NAME = "gfwrhete";
     const UPLOAD_PRESET = "videos_preset";
+    const TERMS_STORAGE_KEY = "qayyim_terms_accepted_v1";
 
     let currentUser = null;
     let currentUserData = null;
     let approvedVideos = [];
     let selectedVideoFile = null;
     let activeCommentVideoId = null;
+    let videoObserver = null;
+    let isMuted = false;
+
+    // كاميرا داخل الموقع عبر MediaRecorder
+    let cameraStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    function initTermsGate() {
+      const accepted = localStorage.getItem(TERMS_STORAGE_KEY) === "true";
+      if (!accepted) {
+        document.getElementById('termsModal').classList.remove('hidden');
+      } else if (!currentUser) {
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+    }
 
     window.acceptTerms = () => {
+      localStorage.setItem(TERMS_STORAGE_KEY, "true");
       document.getElementById('termsModal').classList.add('hidden');
       if (!currentUser) document.getElementById('authModal').classList.remove('hidden');
     };
@@ -245,6 +285,7 @@
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUser = user;
+        document.getElementById('termsModal').classList.add('hidden');
         document.getElementById('authModal').classList.add('hidden');
         const userRef = doc(db, "users", user.uid);
         const snap = await getDoc(userRef);
@@ -263,6 +304,8 @@
           }
           startApp();
         }
+      } else {
+        initTermsGate();
       }
     });
 
@@ -295,6 +338,7 @@
     }
 
     window.switchTab = (tab) => {
+      if (tab !== 'upload') stopInAppCamera();
       ['explore', 'upload', 'profile'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
         document.getElementById(`nav-${t}`).classList.replace('text-emerald-400', 'text-zinc-400');
@@ -303,7 +347,43 @@
       document.getElementById(`nav-${tab}`).classList.replace('text-zinc-400', 'text-emerald-400');
       if (tab === 'profile') loadMyProfile();
       if (tab === 'explore') loadApprovedVideos();
+      else pauseAllFeedVideos();
     };
+
+    function pauseAllFeedVideos() {
+      document.querySelectorAll('#videosFeed video').forEach(v => v.pause());
+    }
+
+    window.toggleMuteAll = () => {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').innerText = isMuted ? 'تشغيل الصوت' : 'كتم الصوت';
+      document.querySelectorAll('#videosFeed video').forEach(v => {
+        v.muted = isMuted;
+      });
+    };
+
+    function setupAutoPlayObserver() {
+      if (videoObserver) videoObserver.disconnect();
+      const feed = document.getElementById('videosFeed');
+      videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vid = entry.target.querySelector('video');
+          if (!vid) return;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            vid.muted = isMuted;
+            vid.play().catch(() => {
+              // إذا منع المتصفح التشغيل بالصوت، نشغله مكتوماً تلقائياً ثم يقدر يضغط أو يفك الكتم
+              vid.muted = true;
+              vid.play().catch(() => {});
+            });
+          } else {
+            vid.pause();
+          }
+        });
+      }, { root: feed, threshold: [0.65] });
+
+      document.querySelectorAll('#videosFeed .snap-item').forEach(item => videoObserver.observe(item));
+    }
 
     async function loadApprovedVideos() {
       const q = query(collection(db, "videos"), where("status", "==", "approved"));
@@ -324,13 +404,13 @@
         const isLiked = (v.likes || []).includes(currentUser.uid);
         const isFollowing = (currentUserData.following || []).includes(v.authorId);
         return `
-          <div class="snap-item bg-black flex items-center justify-center">
-            <video src="${v.videoUrl}" class="w-full h-full object-cover" loop playsinline onclick="this.paused ? this.play() : this.pause()"></video>
+          <div class="snap-item bg-black flex items-center justify-center" data-vid="${v.id}">
+            <video src="${v.videoUrl}" class="w-full h-full object-cover" loop playsinline preload="metadata" onclick="this.paused ? (this.muted = false, this.play()) : this.pause()"></video>
             <div class="absolute left-3 bottom-20 flex flex-col items-center gap-5 z-10">
               <button type="button" onclick="viewUserProfile('${v.authorId}')" class="w-11 h-11 rounded-full border-2 border-white overflow-hidden cursor-pointer">
                 <img src="${v.authorAvatar}" class="w-full h-full object-cover" />
               </button>
-              <button type="button" onclick="toggleLike('${v.id}')" class="flex flex-col items-center cursor-pointer">
+              <button id="like-btn-${v.id}" type="button" onclick="toggleLike('${v.id}')" class="flex flex-col items-center cursor-pointer">
                 <span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span>
                 <span class="text-xs">${(v.likes || []).length}</span>
               </button>
@@ -352,14 +432,40 @@
           </div>
         `;
       }).join('') || `<div class="h-full flex items-center justify-center text-zinc-500">لا توجد مقاطع منشورة حالياً</div>`;
+
+      setupAutoPlayObserver();
     };
 
+    function updateLikeButtonUI(videoId, isLiked, count) {
+      const btn = document.getElementById(`like-btn-${videoId}`);
+      if (!btn) return;
+      btn.innerHTML = `<span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span><span class="text-xs">${count}</span>`;
+    }
+
+    // لايك فوري بدون تأخير
     window.toggleLike = async (videoId) => {
       const vid = approvedVideos.find(v => v.id === videoId);
-      const ref = doc(db, "videos", videoId);
-      const liked = (vid.likes || []).includes(currentUser.uid);
-      await updateDoc(ref, { likes: liked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid) });
-      loadApprovedVideos();
+      if (!vid) return;
+      vid.likes = vid.likes || [];
+      const wasLiked = vid.likes.includes(currentUser.uid);
+
+      if (wasLiked) {
+        vid.likes = vid.likes.filter(uid => uid !== currentUser.uid);
+      } else {
+        vid.likes.push(currentUser.uid);
+      }
+      updateLikeButtonUI(videoId, !wasLiked, vid.likes.length);
+
+      try {
+        await updateDoc(doc(db, "videos", videoId), {
+          likes: wasLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        });
+      } catch (err) {
+        if (wasLiked) vid.likes.push(currentUser.uid);
+        else vid.likes = vid.likes.filter(uid => uid !== currentUser.uid);
+        updateLikeButtonUI(videoId, wasLiked, vid.likes.length);
+        showError("تعذر حفظ اللايك: " + err.message);
+      }
     };
 
     window.toggleFollow = async (targetUid) => {
@@ -395,6 +501,78 @@
       openComments(activeCommentVideoId);
     };
 
+    // التصوير المباشر داخل الموقع
+    window.startInAppCamera = async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return alert("متصفحك لا يدعم التصوير المباشر داخل الصفحة، يمكنك الاختيار من المعرض.");
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: true
+        });
+        const preview = document.getElementById('cameraPreview');
+        preview.srcObject = cameraStream;
+        document.getElementById('cameraBox').classList.remove('hidden');
+        document.getElementById('recordCamBtn').classList.remove('hidden');
+        document.getElementById('closeCamBtn').classList.remove('hidden');
+        document.getElementById('startCamBtn').classList.add('hidden');
+      } catch (err) {
+        alert("تعذر تشغيل الكاميرا داخل الموقع: " + err.message);
+      }
+    };
+
+    window.toggleRecording = () => {
+      if (!cameraStream) return;
+      const recBtn = document.getElementById('recordCamBtn');
+
+      if (!isRecording) {
+        recordedChunks = [];
+        const options = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+          ? { mimeType: "video/webm;codecs=vp8,opus" }
+          : undefined;
+        mediaRecorder = new MediaRecorder(cameraStream, options);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          const mime = mediaRecorder.mimeType || "video/webm";
+          const ext = mime.includes("mp4") ? "mp4" : "webm";
+          const blob = new Blob(recordedChunks, { type: mime });
+          selectedVideoFile = new File([blob], `recorded_${Date.now()}.${ext}`, { type: mime });
+          document.getElementById('selectedFileName').innerText = "تم تسجيل المقطع داخل الموقع وجاهز للنشر.";
+          stopInAppCamera();
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        recBtn.innerText = "إيقاف التصوير";
+        recBtn.classList.replace("bg-red-600", "bg-amber-600");
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        recBtn.innerText = "بدء التصوير";
+        recBtn.classList.replace("bg-amber-600", "bg-red-600");
+      }
+    };
+
+    window.stopInAppCamera = () => {
+      if (mediaRecorder && isRecording) {
+        isRecording = false;
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const recBtn = document.getElementById('recordCamBtn');
+      recBtn.innerText = "بدء التصوير";
+      recBtn.classList.remove("bg-amber-600");
+      recBtn.classList.add("bg-red-600", "hidden");
+      document.getElementById('closeCamBtn').classList.add('hidden');
+      document.getElementById('cameraBox').classList.add('hidden');
+      document.getElementById('startCamBtn').classList.remove('hidden');
+    };
+
     window.handleFileSelect = (e) => {
       selectedVideoFile = e.target.files[0];
       if (selectedVideoFile) {
@@ -402,8 +580,9 @@
       }
     };
 
+    // رفع الفيديو ثم الانتقال مباشرة إلى الملف الشخصي
     window.uploadVideo = async () => {
-      if (!selectedVideoFile) return alert("اختر أو صور مقطعاً أولاً");
+      if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً من المعرض أولاً");
       const btn = document.getElementById('uploadBtn');
       const status = document.getElementById('uploadStatus');
       btn.disabled = true;
@@ -434,9 +613,15 @@
           createdAt: serverTimestamp()
         });
 
-        status.innerText = "تم الإرسال بنجاح. سيظهر المقطع بعد موافقة الإدارة.";
         selectedVideoFile = null;
+        document.getElementById('selectedFileName').innerText = "";
         document.getElementById('videoCaption').value = "";
+        status.innerText = "";
+
+        const notice = document.getElementById('profileNotice');
+        notice.innerText = "تم إرسال المقطع بنجاح وهو الآن بانتظار موافقة الإدارة.";
+        notice.classList.remove('hidden');
+        switchTab('profile');
       } catch (err) {
         status.innerText = "حدث خطأ: " + err.message;
       } finally {
@@ -447,8 +632,13 @@
     async function loadMyProfile() { viewUserProfile(currentUser.uid); }
 
     window.viewUserProfile = async (uid) => {
-      ['explore', 'upload', 'profile'].forEach(t => document.getElementById(`tab-${t}`).classList.add('hidden'));
+      pauseAllFeedVideos();
+      ['explore', 'upload', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        document.getElementById(`nav-${t}`).classList.replace('text-emerald-400', 'text-zinc-400');
+      });
       document.getElementById('tab-profile').classList.remove('hidden');
+      document.getElementById('nav-profile').classList.replace('text-zinc-400', 'text-emerald-400');
 
       const snap = await getDoc(doc(db, "users", uid));
       const u = snap.data();
@@ -516,6 +706,8 @@
       await deleteUser(currentUser);
       location.reload();
     };
+
+    initTermsGate();
   </script>
 </body>
 </html>
