@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الإدارة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-white font-sans">
+
+  <!-- قفل الرقم السري -->
+  <div id="pinScreen" class="fixed inset-0 bg-black flex items-center justify-center p-5 z-50">
+    <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl max-w-xs w-full space-y-4 text-center">
+      <h2 class="text-lg font-bold text-emerald-400">دخول الإدارة</h2>
+      <input id="adminPin" type="password" placeholder="أدخل الرقم السري" class="w-full p-3 rounded-xl bg-zinc-800 text-center outline-none" />
+      <button onclick="checkPin()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold">دخول</button>
+    </div>
+  </div>
+
+  <!-- لوحة المراجعة -->
+  <div id="adminPanel" class="hidden max-w-4xl mx-auto p-5 space-y-6">
+    <div class="flex justify-between items-center border-b border-zinc-800 pb-4">
+      <h1 class="text-xl font-bold">المقاطع بانتظار المراجعة</h1>
+      <button onclick="loadPending()" class="px-4 py-2 bg-zinc-800 rounded-xl text-sm">🔄 تحديث</button>
+    </div>
+    <div id="pendingGrid" class="grid md:grid-cols-2 gap-5"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, query, where, getDocs, doc, updateDoc, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAI23gvlRESb1Eivn5xjuq1y9U-pcixYsw",
+      authDomain: "fit-app-1c1a8.firebaseapp.com",
+      projectId: "fit-app-1c1a8",
+      storageBucket: "fit-app-1c1a8.firebasestorage.app",
+      messagingSenderId: "70249998607",
+      appId: "1:70249998607:web:129b8c7e919eb1152bb67a",
+      measurementId: "G-PD6NX9CH5B"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // غيّر الرقم السري هنا
+    const SECRET_PIN = "056636";
+
+    window.checkPin = () => {
+      if (document.getElementById('adminPin').value === SECRET_PIN) {
+        document.getElementById('pinScreen').classList.add('hidden');
+        document.getElementById('adminPanel').classList.remove('hidden');
+        loadPending();
+      } else {
+        alert("الرقم السري غير صحيح!");
+      }
+    };
+
+    window.loadPending = async () => {
+      const q = query(collection(db, "videos"), where("status", "==", "pending"));
+      const snap = await getDocs(q);
+      const grid = document.getElementById('pendingGrid');
+
+      grid.innerHTML = snap.docs.map(d => {
+        const v = d.data();
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <video src="${v.videoUrl}" controls class="w-full h-72 object-contain bg-black rounded-xl"></video>
+            <div class="text-sm">
+              <p class="font-bold text-emerald-400">الناشر: ${v.authorNickname}</p>
+              <p class="text-zinc-300 mt-1">${v.caption || "بدون وصف"}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 text-xs font-bold">
+              <button onclick="approveVideo('${d.id}')" class="py-2.5 bg-emerald-600 rounded-xl">✅ قبول ونشر</button>
+              <button onclick="deleteVideo('${d.id}')" class="py-2.5 bg-zinc-700 rounded-xl">🗑️ حذف المقطع</button>
+              <button onclick="warnUser('${v.authorId}', '${d.id}')" class="py-2.5 bg-amber-600 rounded-xl">⚠️ إنذار + حذف</button>
+              <button onclick="banUser('${v.authorId}', '${d.id}')" class="py-2.5 bg-red-600 rounded-xl">🚫 تبنيد الحساب</button>
+            </div>
+          </div>
+        `;
+      }).join('') || `<p class="text-zinc-500">لا توجد مقاطع جديدة للمراجعة حالياً.</p>`;
+    };
+
+    window.approveVideo = async (id) => {
+      await updateDoc(doc(db, "videos", id), { status: "approved" });
+      loadPending();
+    };
+
+    window.deleteVideo = async (id) => {
+      await deleteDoc(doc(db, "videos", id));
+      loadPending();
+    };
+
+    window.warnUser = async (uid, videoId) => {
+      await updateDoc(doc(db, "users", uid), { warnings: increment(1) });
+      await deleteDoc(doc(db, "videos", videoId));
+      alert("تم إرسال إنذار وحذف المقطع");
+      loadPending();
+    };
+
+    window.banUser = async (uid, videoId) => {
+      if (!confirm("تأكيد تبنيد الحساب نهائياً؟")) return;
+      await updateDoc(doc(db, "users", uid), { banned: true });
+      await deleteDoc(doc(db, "videos", videoId));
+      alert("تم تبنيد الحساب");
+      loadPending();
+    };
+  </script>
+</body>
+</html>
