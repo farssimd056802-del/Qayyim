@@ -29,7 +29,7 @@
 </head>
 <body class="bg-zinc-950 text-white select-none">
 
-  <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[60] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
+  <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[70] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
 
   <!-- 1. شاشة الشروط الإجبارية -->
   <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex items-center justify-center p-5">
@@ -61,13 +61,13 @@
     </div>
   </div>
 
-  <!-- 3. شاشة إعداد اللقب لأول مرة -->
+  <!-- 3. شاشة إعداد اللقب واليوزر لأول مرة -->
   <div id="nicknameModal" class="hidden fixed inset-0 bg-zinc-950 z-40 flex items-center justify-center p-5">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
-      <h2 class="text-lg font-bold text-center">اختر لقبك</h2>
-      <p class="text-xs text-zinc-400 text-center">اكتب أي لقب مستعار تفضله حفاظاً على خصوصيتك</p>
+      <h2 class="text-lg font-bold text-center">اختر لقبك واليوزر</h2>
+      <p class="text-xs text-zinc-400 text-center">اليوزر 3 أحرف فأكثر وبه حرف واحد على الأقل (عربي أو إنجليزي، أرقام، _ - .)</p>
       <input id="initNickname" type="text" placeholder="اللقب..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-white" />
-      <input id="initUsername" type="text" placeholder="اليوزر (بالإنجليزية بدون مسافات)" class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-white" dir="ltr" />
+      <input id="initUsername" type="text" placeholder="اليوزر (مثال: فارس_1 أو fares.1)" class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 outline-none text-white" />
       <button type="button" onclick="saveInitialProfile()" class="w-full py-3 bg-emerald-600 rounded-xl font-bold cursor-pointer">حفظ ودخول</button>
     </div>
   </div>
@@ -75,7 +75,7 @@
   <!-- المحتوى الرئيسي -->
   <div id="mainApp" class="hidden max-w-md mx-auto relative h-screen bg-black border-x border-zinc-900">
 
-    <!-- تبويب 1: الإكسبلور (يمين) -->
+    <!-- تبويب 1: الإكسبلور -->
     <div id="tab-explore" class="h-full">
       <div class="fixed top-0 max-w-md w-full z-20 p-3 bg-gradient-to-b from-black/80 to-transparent flex gap-2 items-center">
         <input id="searchInput" oninput="renderExplore()" type="text" placeholder="ابحث بالوصف أو اللقب..." class="flex-1 bg-zinc-900/80 border border-zinc-700 rounded-full px-4 py-2 text-sm outline-none text-white" />
@@ -86,12 +86,10 @@
       <div id="videosFeed" class="snap-container"></div>
     </div>
 
-    <!-- تبويب 2: نشر + (وسط) -->
+    <!-- تبويب 2: نشر + -->
     <div id="tab-upload" class="hidden h-full overflow-y-auto p-5 pt-8 pb-24 space-y-4">
       <h2 class="text-xl font-bold text-center">نشر مقطع جديد</h2>
       <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
-
-        <!-- تصوير داخلي مباشر داخل الموقع -->
         <div class="space-y-2">
           <div id="cameraBox" class="hidden rounded-xl overflow-hidden bg-black border border-zinc-700">
             <video id="cameraPreview" autoplay playsinline muted class="w-full h-64 object-cover"></video>
@@ -109,7 +107,6 @@
           </div>
         </div>
 
-        <!-- اختيار مقطع من المعرض -->
         <label class="block w-full py-3.5 bg-zinc-800 border border-zinc-700 rounded-xl text-center text-sm font-bold cursor-pointer">
           اختيار مقطع من المعرض
           <input type="file" accept="video/*" class="hidden" onchange="handleFileSelect(event)" />
@@ -122,11 +119,20 @@
       </div>
     </div>
 
-    <!-- تبويب 3: الملف الشخصي (يسار) -->
+    <!-- تبويب 3: الملف الشخصي -->
     <div id="tab-profile" class="hidden h-full overflow-y-auto pb-20">
       <div class="flex justify-between items-center p-4 border-b border-zinc-900">
-        <span id="profileHeaderUser" class="font-bold text-sm" dir="ltr">@user</span>
-        <button type="button" onclick="openSettings()" class="px-3 py-1.5 bg-zinc-900 rounded-xl text-xs cursor-pointer">الإعدادات</button>
+        <div class="flex items-center gap-2">
+          <button id="backToMyProfileBtn" type="button" onclick="loadMyProfile()" class="hidden px-2.5 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">حسابي</button>
+          <span id="profileHeaderUser" class="font-bold text-sm">@user</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="inboxBtn" type="button" onclick="openInboxModal()" class="relative px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs cursor-pointer">
+            الوارد
+            <span id="inboxBadge" class="hidden mr-1 px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[10px]">0</span>
+          </button>
+          <button type="button" onclick="openSettings()" class="px-3 py-1.5 bg-zinc-900 rounded-xl text-xs cursor-pointer">الإعدادات</button>
+        </div>
       </div>
 
       <div id="profileNotice" class="hidden mx-4 mt-3 p-3 rounded-xl bg-emerald-950/70 border border-emerald-600/50 text-xs text-emerald-300 text-center"></div>
@@ -136,15 +142,37 @@
         <h3 id="profileNickname" class="text-lg font-bold">اللقب</h3>
         <a id="profileLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-400 underline hidden">الرابط</a>
 
+        <!-- الإحصائيات: أتابع / يتابعوني / منشور -->
         <div class="flex gap-8 text-center py-2">
-          <div><div id="statFollowing" class="font-bold">0</div><div class="text-xs text-zinc-400">أتابع</div></div>
-          <div><div id="statFollowers" class="font-bold">0</div><div class="text-xs text-zinc-400">يتابعوني</div></div>
-          <div><div id="statPosts" class="font-bold">0</div><div class="text-xs text-zinc-400">منشور</div></div>
+          <button type="button" onclick="openFollowList('following')" class="cursor-pointer">
+            <div id="statFollowing" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">أتابع</div>
+          </button>
+          <button type="button" onclick="openFollowList('followers')" class="cursor-pointer">
+            <div id="statFollowers" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">يتابعوني</div>
+          </button>
+          <div>
+            <div id="statPosts" class="font-bold">0</div>
+            <div class="text-xs text-zinc-400">منشور</div>
+          </div>
         </div>
 
-        <button id="editProfileBtn" type="button" onclick="openEditModal()" class="px-8 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold cursor-pointer">
-          تعديل الحساب
-        </button>
+        <!-- أزرار صاحب الحساب أو حساب شخص آخر -->
+        <div id="ownerActions" class="flex gap-2">
+          <button id="editProfileBtn" type="button" onclick="openEditModal()" class="px-8 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold cursor-pointer">
+            تعديل الحساب
+          </button>
+        </div>
+
+        <div id="otherUserActions" class="hidden flex gap-2">
+          <button id="profileFollowBtn" type="button" onclick="toggleFollowFromProfile()" class="px-6 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">
+            متابعة
+          </button>
+          <button type="button" onclick="openReportModal()" class="px-5 py-2 bg-red-950/80 border border-red-700/60 text-red-300 rounded-xl text-sm font-bold cursor-pointer">
+            بلاغ
+          </button>
+        </div>
       </div>
 
       <div id="profileVideosGrid" class="grid grid-cols-3 gap-1 p-1"></div>
@@ -169,7 +197,7 @@
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-3">
       <h3 class="font-bold text-center">تعديل الحساب</h3>
       <input id="editNickname" type="text" placeholder="اللقب" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" />
-      <input id="editUsername" type="text" placeholder="اليوزر" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" dir="ltr" />
+      <input id="editUsername" type="text" placeholder="اليوزر (3 أحرف على الأقل وبه حرف واحد)" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" />
       <input id="editAvatarUrl" type="text" placeholder="رابط الصورة الشخصية" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" dir="ltr" />
       <input id="editBioLink" type="text" placeholder="إضافة رابط (اختياري)" class="w-full p-2.5 rounded-xl bg-zinc-800 text-sm text-white" dir="ltr" />
       <div class="flex gap-2 pt-2">
@@ -197,17 +225,72 @@
     </div>
   </div>
 
-  <!-- نافذة التعليقات -->
-  <div id="commentsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end justify-center">
+  <!-- نافذة التعليقات (تغلق عند الضغط في الفراغ الخارجي) -->
+  <div id="commentsModal" onclick="if (event.target === this) closeCommentsModal()" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end justify-center">
     <div class="bg-zinc-900 rounded-t-2xl max-w-md w-full p-4 h-2/3 flex flex-col">
       <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
         <span class="font-bold text-sm">التعليقات</span>
-        <button type="button" onclick="document.getElementById('commentsModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+        <button type="button" onclick="closeCommentsModal()" class="cursor-pointer">إغلاق</button>
       </div>
       <div id="commentsList" class="flex-1 overflow-y-auto py-3 space-y-2 text-sm"></div>
       <div class="flex gap-2 pt-2">
         <input id="commentInput" type="text" placeholder="اكتب تعليقاً..." class="flex-1 bg-zinc-800 rounded-xl px-3 py-2 text-sm outline-none text-white" />
         <button type="button" onclick="postComment()" class="px-4 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة قائمة المتابَعة والمتابعين -->
+  <div id="followListModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-4 max-h-[75vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 id="followListTitle" class="font-bold text-sm">القائمة</h3>
+        <button type="button" onclick="document.getElementById('followListModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div id="followListBody" class="flex-1 overflow-y-auto py-3 space-y-2 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- نافذة صندوق الوارد -->
+  <div id="inboxModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-4 max-h-[80vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 class="font-bold text-sm">صندوق الوارد</h3>
+        <button type="button" onclick="document.getElementById('inboxModal').classList.add('hidden')" class="cursor-pointer">إغلاق</button>
+      </div>
+      <div id="inboxList" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- نافذة البلاغ على حساب -->
+  <div id="reportModal" onclick="if (event.target === this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-center text-red-400">إرسال بلاغ على الحساب</h3>
+      <p id="reportTargetLabel" class="text-xs text-zinc-400 text-center"></p>
+      <textarea id="reportReasonInput" rows="4" placeholder="اكتب سبب البلاغ بوضوح..." class="w-full p-3 rounded-xl bg-zinc-800 border border-zinc-700 text-sm outline-none text-white"></textarea>
+      <div class="flex gap-2">
+        <button type="button" onclick="submitAccountReport()" class="flex-1 py-2.5 bg-red-600 rounded-xl font-bold text-sm cursor-pointer">إرسال البلاغ</button>
+        <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')" class="flex-1 py-2.5 bg-zinc-800 rounded-xl text-sm cursor-pointer">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة عرض مقطع واحد عند الضغط عليه من ملف تعريف -->
+  <div id="singleVideoModal" onclick="if (event.target === this) closeSingleVideoModal()" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full overflow-hidden">
+      <div class="flex justify-between items-center p-3 border-b border-zinc-800">
+        <span id="singleVideoAuthor" class="font-bold text-sm">الناشر</span>
+        <button type="button" onclick="closeSingleVideoModal()" class="px-3 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">إغلاق</button>
+      </div>
+      <div class="bg-black flex items-center justify-center">
+        <video id="singleVideoPlayer" controls autoplay playsinline class="w-full max-h-[65vh] object-contain"></video>
+      </div>
+      <div class="p-3 space-y-2">
+        <p id="singleVideoCaption" class="text-sm text-zinc-200"></p>
+        <div class="flex items-center gap-4 pt-1">
+          <button id="singleVideoLikeBtn" type="button" class="text-sm font-bold cursor-pointer"></button>
+          <button id="singleVideoCommentBtn" type="button" class="text-sm font-bold text-emerald-400 cursor-pointer"></button>
+        </div>
       </div>
     </div>
   </div>
@@ -246,17 +329,36 @@
 
     let currentUser = null;
     let currentUserData = null;
+    let viewedProfileUser = null;
     let approvedVideos = [];
+    let currentProfileVideos = [];
     let selectedVideoFile = null;
     let activeCommentVideoId = null;
+    let activeSingleVideoId = null;
     let videoObserver = null;
     let isMuted = false;
 
-    // كاميرا داخل الموقع عبر MediaRecorder
     let cameraStream = null;
     let mediaRecorder = null;
     let recordedChunks = [];
     let isRecording = false;
+
+    // التحقق من شروط اليوزر: 3 أحرف فأكثر، حرف واحد على الأقل، مسموح عربي/إنجليزي/أرقام/_ - .
+    function validateUsername(raw) {
+      const cleaned = (raw || "").trim().replace(/^@+/, "");
+      if (cleaned.length < 3) {
+        return { ok: false, msg: "اليوزر يجب أن يتكون من 3 أحرف على الأقل." };
+      }
+      const hasLetter = /[A-Za-z\u0600-\u06FF]/.test(cleaned);
+      if (!hasLetter) {
+        return { ok: false, msg: "اليوزر يجب أن يحتوي على حرف واحد على الأقل." };
+      }
+      const allowedChars = /^[A-Za-z\u0600-\u06FF0-9_.-]+$/;
+      if (!allowedChars.test(cleaned)) {
+        return { ok: false, msg: "مسموح فقط بالحروف والأرقام والرموز (_ - .)." };
+      }
+      return { ok: true, value: cleaned };
+    }
 
     function initTermsGate() {
       const accepted = localStorage.getItem(TERMS_STORAGE_KEY) === "true";
@@ -282,6 +384,16 @@
       catch (e) { alert("تأكد من تفعيل Apple في Firebase: " + e.message); }
     };
 
+    async function sendInboxMessage(targetUid, title, body) {
+      await addDoc(collection(db, "inbox"), {
+        targetUid,
+        title,
+        body,
+        read: false,
+        createdAt: serverTimestamp()
+      });
+    }
+
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUser = user;
@@ -299,9 +411,6 @@
             await signOut(auth);
             return;
           }
-          if (currentUserData.warnings > 0) {
-            alert(`لديك (${currentUserData.warnings}) إنذار من الإدارة، يرجى الالتزام بالشروط.`);
-          }
           startApp();
         }
       } else {
@@ -311,13 +420,14 @@
 
     window.saveInitialProfile = async () => {
       const nickname = document.getElementById('initNickname').value.trim();
-      const username = document.getElementById('initUsername').value.trim().replace('@', '');
-      if (!nickname || !username) return alert("أدخل اللقب واليوزر");
+      const check = validateUsername(document.getElementById('initUsername').value);
+      if (!nickname) return alert("أدخل اللقب أولاً");
+      if (!check.ok) return alert(check.msg);
 
       currentUserData = {
         uid: currentUser.uid,
         nickname,
-        username,
+        username: check.value,
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(nickname)}&background=10b981&color=fff`,
         link: "",
         isPrivate: false,
@@ -333,9 +443,55 @@
 
     function startApp() {
       document.getElementById('mainApp').classList.remove('hidden');
+      refreshInboxBadge();
       loadApprovedVideos();
       loadMyProfile();
     }
+
+    async function refreshInboxBadge() {
+      if (!currentUser) return;
+      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
+      const snap = await getDocs(q);
+      const unread = snap.docs.filter(d => !d.data().read).length;
+      const badge = document.getElementById('inboxBadge');
+      if (unread > 0) {
+        badge.innerText = unread;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    window.openInboxModal = async () => {
+      document.getElementById('inboxModal').classList.remove('hidden');
+      const list = document.getElementById('inboxList');
+      list.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
+
+      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
+      const snap = await getDocs(q);
+      const items = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      if (!items.length) {
+        list.innerHTML = `<p class="text-zinc-500 text-center py-6">صندوق الوارد فارغ</p>`;
+        return;
+      }
+
+      list.innerHTML = items.map(m => `
+        <div class="bg-zinc-800/90 border border-zinc-700/70 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-emerald-400 text-xs">${m.title || 'رسالة من الإدارة'}</div>
+          <div class="text-zinc-200 text-sm">${m.body || ''}</div>
+        </div>
+      `).join('');
+
+      for (const m of items) {
+        if (!m.read) {
+          await updateDoc(doc(db, "inbox", m.id), { read: true });
+        }
+      }
+      refreshInboxBadge();
+    };
 
     window.switchTab = (tab) => {
       if (tab !== 'upload') stopInAppCamera();
@@ -345,7 +501,10 @@
       });
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
       document.getElementById(`nav-${tab}`).classList.replace('text-zinc-400', 'text-emerald-400');
-      if (tab === 'profile') loadMyProfile();
+      if (tab === 'profile') {
+        refreshInboxBadge();
+        loadMyProfile();
+      }
       if (tab === 'explore') loadApprovedVideos();
       else pauseAllFeedVideos();
     };
@@ -372,7 +531,6 @@
           if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
             vid.muted = isMuted;
             vid.play().catch(() => {
-              // إذا منع المتصفح التشغيل بالصوت، نشغله مكتوماً تلقائياً ثم يقدر يضغط أو يفك الكتم
               vid.muted = true;
               vid.play().catch(() => {});
             });
@@ -442,9 +600,8 @@
       btn.innerHTML = `<span class="text-lg font-bold">${isLiked ? '♥' : '♡'}</span><span class="text-xs">${count}</span>`;
     }
 
-    // لايك فوري بدون تأخير
     window.toggleLike = async (videoId) => {
-      const vid = approvedVideos.find(v => v.id === videoId);
+      const vid = approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
       if (!vid) return;
       vid.likes = vid.likes || [];
       const wasLiked = vid.likes.includes(currentUser.uid);
@@ -455,6 +612,7 @@
         vid.likes.push(currentUser.uid);
       }
       updateLikeButtonUI(videoId, !wasLiked, vid.likes.length);
+      if (activeSingleVideoId === videoId) renderSingleVideoMeta(vid);
 
       try {
         await updateDoc(doc(db, "videos", videoId), {
@@ -469,6 +627,7 @@
     };
 
     window.toggleFollow = async (targetUid) => {
+      if (targetUid === currentUser.uid) return;
       const following = (currentUserData.following || []).includes(targetUid);
       await updateDoc(doc(db, "users", currentUser.uid), {
         following: following ? arrayRemove(targetUid) : arrayUnion(targetUid)
@@ -479,29 +638,80 @@
       const updated = await getDoc(doc(db, "users", currentUser.uid));
       currentUserData = updated.data();
       renderExplore();
+      if (viewedProfileUser && viewedProfileUser.uid === targetUid) {
+        viewUserProfile(targetUid);
+      }
+    };
+
+    window.toggleFollowFromProfile = async () => {
+      if (!viewedProfileUser || viewedProfileUser.uid === currentUser.uid) return;
+      await toggleFollow(viewedProfileUser.uid);
+    };
+
+    window.openFollowList = async (mode) => {
+      const targetUser = viewedProfileUser || currentUserData;
+      if (!targetUser) return;
+      const uids = mode === 'following' ? (targetUser.following || []) : (targetUser.followers || []);
+      document.getElementById('followListTitle').innerText = mode === 'following' ? 'يتابع' : 'المتابعون';
+      const body = document.getElementById('followListBody');
+      body.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
+      document.getElementById('followListModal').classList.remove('hidden');
+
+      if (!uids.length) {
+        body.innerHTML = `<p class="text-zinc-500 text-center py-4">القائمة فارغة</p>`;
+        return;
+      }
+
+      const rows = [];
+      for (const uid of uids) {
+        const s = await getDoc(doc(db, "users", uid));
+        if (s.exists()) {
+          const u = s.data();
+          rows.push(`
+            <div onclick="document.getElementById('followListModal').classList.add('hidden'); viewUserProfile('${u.uid}')" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer">
+              <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover" />
+              <div>
+                <div class="font-bold text-sm">${u.nickname}</div>
+                <div class="text-xs text-zinc-400">@${u.username}</div>
+              </div>
+            </div>
+          `);
+        }
+      }
+      body.innerHTML = rows.join('') || `<p class="text-zinc-500 text-center">لا يوجد مستخدمون</p>`;
     };
 
     window.openComments = (videoId) => {
       activeCommentVideoId = videoId;
-      const vid = approvedVideos.find(v => v.id === videoId);
-      document.getElementById('commentsList').innerHTML = (vid.comments || []).map(c =>
+      const vid = approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
+      document.getElementById('commentsList').innerHTML = (vid?.comments || []).map(c =>
         `<div class="bg-zinc-800 p-2.5 rounded-xl"><span class="font-bold text-emerald-400 text-xs">${c.nickname}: </span><span>${c.text}</span></div>`
       ).join('') || '<p class="text-zinc-500 text-center">لا توجد تعليقات</p>';
       document.getElementById('commentsModal').classList.remove('hidden');
     };
 
+    window.closeCommentsModal = () => {
+      document.getElementById('commentsModal').classList.add('hidden');
+    };
+
     window.postComment = async () => {
       const text = document.getElementById('commentInput').value.trim();
-      if (!text) return;
+      if (!text || !activeCommentVideoId) return;
+      const newComment = { nickname: currentUserData.nickname, text };
       await updateDoc(doc(db, "videos", activeCommentVideoId), {
-        comments: arrayUnion({ nickname: currentUserData.nickname, text })
+        comments: arrayUnion(newComment)
       });
+      const vid = approvedVideos.find(v => v.id === activeCommentVideoId) || currentProfileVideos.find(v => v.id === activeCommentVideoId);
+      if (vid) {
+        vid.comments = vid.comments || [];
+        vid.comments.push(newComment);
+        if (activeSingleVideoId === activeCommentVideoId) renderSingleVideoMeta(vid);
+      }
       document.getElementById('commentInput').value = '';
-      await loadApprovedVideos();
       openComments(activeCommentVideoId);
     };
 
-    // التصوير المباشر داخل الموقع
+    // الكاميرا داخل الموقع
     window.startInAppCamera = async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -580,7 +790,6 @@
       }
     };
 
-    // رفع الفيديو ثم الانتقال مباشرة إلى الملف الشخصي
     window.uploadVideo = async () => {
       if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً من المعرض أولاً");
       const btn = document.getElementById('uploadBtn');
@@ -641,10 +850,13 @@
       document.getElementById('nav-profile').classList.replace('text-zinc-400', 'text-emerald-400');
 
       const snap = await getDoc(doc(db, "users", uid));
+      if (!snap.exists()) return;
       const u = snap.data();
+      viewedProfileUser = u;
       const isMe = uid === currentUser.uid;
 
-      document.getElementById('profileHeaderUser').innerText = "@" + u.username;
+      document.getElementById('backToMyProfileBtn').classList.toggle('hidden', isMe);
+      document.getElementById('profileHeaderUser').innerText = u.username;
       document.getElementById('profileAvatar').src = u.avatar;
       document.getElementById('profileNickname').innerText = u.nickname;
       const linkEl = document.getElementById('profileLink');
@@ -653,19 +865,89 @@
 
       document.getElementById('statFollowing').innerText = (u.following || []).length;
       document.getElementById('statFollowers').innerText = (u.followers || []).length;
-      document.getElementById('editProfileBtn').style.display = isMe ? 'block' : 'none';
+
+      document.getElementById('ownerActions').classList.toggle('hidden', !isMe);
+      document.getElementById('otherUserActions').classList.toggle('hidden', isMe);
+
+      if (!isMe) {
+        const isFollowing = (currentUserData.following || []).includes(uid);
+        const fBtn = document.getElementById('profileFollowBtn');
+        fBtn.innerText = isFollowing ? 'تتابعه' : 'متابعة';
+        fBtn.className = `px-6 py-2 rounded-xl text-sm font-bold cursor-pointer ${isFollowing ? 'bg-zinc-700 text-white' : 'bg-emerald-600 text-white'}`;
+      }
 
       if (u.isPrivate && !isMe) {
+        document.getElementById('statPosts').innerText = 0;
         document.getElementById('profileVideosGrid').innerHTML = `<div class="col-span-3 text-center py-10 text-zinc-500">هذا الحساب خاص</div>`;
         return;
       }
 
       const q = query(collection(db, "videos"), where("authorId", "==", uid), where("status", "==", "approved"));
       const vSnap = await getDocs(q);
-      document.getElementById('statPosts').innerText = vSnap.size;
-      document.getElementById('profileVideosGrid').innerHTML = vSnap.docs.map(d =>
-        `<video src="${d.data().videoUrl}" class="aspect-[9/16] object-cover bg-zinc-900" onclick="this.paused?this.play():this.pause()"></video>`
+      currentProfileVideos = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('statPosts').innerText = currentProfileVideos.length;
+
+      document.getElementById('profileVideosGrid').innerHTML = currentProfileVideos.map(v =>
+        `<div onclick="openSingleVideoModal('${v.id}')" class="aspect-[9/16] bg-zinc-900 overflow-hidden cursor-pointer relative">
+          <video src="${v.videoUrl}" class="w-full h-full object-cover pointer-events-none" preload="metadata"></video>
+        </div>`
       ).join('');
+    };
+
+    window.openSingleVideoModal = (videoId) => {
+      const vid = currentProfileVideos.find(v => v.id === videoId) || approvedVideos.find(v => v.id === videoId);
+      if (!vid) return;
+      activeSingleVideoId = videoId;
+      document.getElementById('singleVideoAuthor').innerText = vid.authorNickname || 'الناشر';
+      const player = document.getElementById('singleVideoPlayer');
+      player.src = vid.videoUrl;
+      player.play().catch(() => {});
+      renderSingleVideoMeta(vid);
+      document.getElementById('singleVideoModal').classList.remove('hidden');
+    };
+
+    function renderSingleVideoMeta(vid) {
+      const isLiked = (vid.likes || []).includes(currentUser.uid);
+      document.getElementById('singleVideoCaption').innerText = vid.caption || '';
+      document.getElementById('singleVideoLikeBtn').innerText = `${isLiked ? '♥' : '♡'} ${(vid.likes || []).length}`;
+      document.getElementById('singleVideoLikeBtn').onclick = () => toggleLike(vid.id);
+      document.getElementById('singleVideoCommentBtn').innerText = `التعليقات (${(vid.comments || []).length})`;
+      document.getElementById('singleVideoCommentBtn').onclick = () => openComments(vid.id);
+    }
+
+    window.closeSingleVideoModal = () => {
+      const player = document.getElementById('singleVideoPlayer');
+      player.pause();
+      player.src = "";
+      activeSingleVideoId = null;
+      document.getElementById('singleVideoModal').classList.add('hidden');
+    };
+
+    window.openReportModal = () => {
+      if (!viewedProfileUser || viewedProfileUser.uid === currentUser.uid) return;
+      document.getElementById('reportTargetLabel').innerText = `بلاغ ضد الحساب: ${viewedProfileUser.nickname} (${viewedProfileUser.username})`;
+      document.getElementById('reportReasonInput').value = "";
+      document.getElementById('reportModal').classList.remove('hidden');
+    };
+
+    window.submitAccountReport = async () => {
+      const reason = document.getElementById('reportReasonInput').value.trim();
+      if (!reason) return alert("اكتب سبب البلاغ أولاً");
+      if (!viewedProfileUser) return;
+
+      await addDoc(collection(db, "reports"), {
+        reportedUserId: viewedProfileUser.uid,
+        reportedNickname: viewedProfileUser.nickname,
+        reportedUsername: viewedProfileUser.username,
+        reporterId: currentUser.uid,
+        reporterNickname: currentUserData.nickname,
+        reason,
+        status: "open",
+        createdAt: serverTimestamp()
+      });
+
+      document.getElementById('reportModal').classList.add('hidden');
+      alert("تم إرسال البلاغ للإدارة بنجاح.");
     };
 
     window.openEditModal = () => {
@@ -677,10 +959,15 @@
     };
 
     window.saveProfileEdits = async () => {
+      const nickname = document.getElementById('editNickname').value.trim();
+      const check = validateUsername(document.getElementById('editUsername').value);
+      if (!nickname) return alert("اللقب مطلوب");
+      if (!check.ok) return alert(check.msg);
+
       const updates = {
-        nickname: document.getElementById('editNickname').value.trim(),
-        username: document.getElementById('editUsername').value.trim().replace('@', ''),
-        avatar: document.getElementById('editAvatarUrl').value.trim(),
+        nickname,
+        username: check.value,
+        avatar: document.getElementById('editAvatarUrl').value.trim() || currentUserData.avatar,
         link: document.getElementById('editBioLink').value.trim()
       };
       await updateDoc(doc(db, "users", currentUser.uid), updates);
