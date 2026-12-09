@@ -31,15 +31,15 @@
 
   <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[70] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
 
-  <!-- 1. شاشة الشروط الإجبارية -->
-  <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-50 flex items-center justify-center p-5">
+  <!-- 1. شاشة الشروط الإجبارية (لا يفتح الموقع إلا بعد الموافقة عليها) -->
+  <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-[60] flex items-center justify-center p-5">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
       <h2 class="text-xl font-bold text-emerald-400">شروط وضوابط الاستخدام</h2>
       <div class="text-sm text-zinc-200 space-y-2 text-right bg-zinc-800/80 p-4 rounded-xl leading-relaxed">
         <p>• ممنوع نشر صور أو مقاطع البنات نهائياً.</p>
         <p>• ممنوع الموسيقى بجميع أنواعها (يُسمح فقط بالقرآن الكريم أو الأناشيد الإسلامية الخالية من الموسيقى).</p>
         <p>• ممنوع ظهور أي رجل طالعة عورته (من السرة إلى الركبة).</p>
-        <p class="text-amber-400 text-xs pt-2">* جميع المقاطع تخضع لمراجعة الإدارة قبل النشر، ومخالفة الشروط تعرض حسابك للإنذار أو الحظر النهائي.</p>
+        <p class="text-amber-400 text-xs pt-2">* جميع المقاطع تخضع لضوابط المنصة، ومخالفة الشروط تعرض حسابك للإنذار أو الحظر النهائي.</p>
       </div>
       <button type="button" onclick="acceptTerms()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition cursor-pointer">
         أوافق على الشروط
@@ -129,7 +129,12 @@
           <button id="backToMyProfileBtn" type="button" onclick="loadMyProfile()" class="hidden px-2.5 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">حسابي</button>
           <span id="profileHeaderUser" class="font-bold text-sm">@user</span>
         </div>
+        <!-- أعلى يمين الملف الشخصي: المحادثة + الوارد + الإعدادات -->
         <div class="flex items-center gap-2">
+          <button id="chatOpenBtn" type="button" onclick="openChatHubModal()" class="relative px-3 py-1.5 bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 rounded-xl text-xs font-bold cursor-pointer">
+            المحادثة
+            <span id="chatReqBadge" class="hidden mr-1 px-1.5 py-0.2 bg-amber-500 text-black rounded-full text-[10px]">0</span>
+          </button>
           <button id="inboxBtn" type="button" onclick="openInboxModal()" class="relative px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs cursor-pointer">
             الوارد
             <span id="inboxBadge" class="hidden mr-1 px-1.5 py-0.2 bg-emerald-600 text-white rounded-full text-[10px]">0</span>
@@ -170,6 +175,9 @@
           <button id="profileFollowBtn" type="button" onclick="toggleFollowFromProfile()" class="px-6 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">
             متابعة
           </button>
+          <button type="button" onclick="openChatWithUser(viewedProfileUser?.uid)" class="px-5 py-2 bg-zinc-800 border border-zinc-700 text-emerald-300 rounded-xl text-sm font-bold cursor-pointer">
+            محادثة
+          </button>
           <button type="button" onclick="openReportModal()" class="px-5 py-2 bg-red-950/80 border border-red-700/60 text-red-300 rounded-xl text-sm font-bold cursor-pointer">
             بلاغ
           </button>
@@ -191,6 +199,46 @@
         <span>حسابي</span>
       </button>
     </nav>
+  </div>
+
+  <!-- نافذة المحادثات وطلبات المراسلة -->
+  <div id="chatHubModal" onclick="if (event.target === this) closeChatHubModal()" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-4 h-[82vh] flex flex-col space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
+        <h3 id="chatHubTitle" class="font-bold text-sm text-emerald-400">المحادثات الصوتية</h3>
+        <button type="button" onclick="closeChatHubModal()" class="cursor-pointer text-xs px-2.5 py-1 bg-zinc-800 rounded-lg">إغلاق</button>
+      </div>
+
+      <!-- قائمة المحادثات والطلبات -->
+      <div id="chatContactsView" class="flex-1 overflow-y-auto space-y-4">
+        <div id="chatRequestsSection" class="hidden space-y-2">
+          <div class="text-xs font-bold text-amber-400">طلبات مراسلة بانتظار القبول</div>
+          <div id="chatRequestsList" class="space-y-2"></div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-zinc-400">الأصدقاء والمحادثات المتاحة</div>
+          <div id="chatFriendsList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- غرفة المحادثة الصوتية (أنا يمين + الساعة، خويي يسار + الساعة) -->
+      <div id="voiceChatRoomView" class="hidden flex-1 flex flex-col">
+        <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+          <button type="button" onclick="backToChatContacts()" class="text-xs px-2.5 py-1 bg-zinc-800 rounded-lg cursor-pointer">رجوع للقائمة</button>
+          <span id="activeChatPeerName" class="font-bold text-sm">المحادثة</span>
+          <span class="w-12"></span>
+        </div>
+
+        <div id="voiceMessagesArea" class="flex-1 overflow-y-auto py-3 space-y-3"></div>
+
+        <div class="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
+          <button id="voiceRecordBtn" type="button" onclick="toggleVoiceNoteRecording()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-xs cursor-pointer">
+            تسجيل رسالة صوتية
+          </button>
+          <span id="voiceRecStatus" class="text-xs text-amber-400"></span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة تعديل الحساب -->
@@ -226,7 +274,7 @@
     </div>
   </div>
 
-  <!-- نافذة التعليقات (مع لايك لكل تعليق + ردود متداخلة + إغلاق عند الضغط بالفراغ) -->
+  <!-- نافذة التعليقات -->
   <div id="commentsModal" onclick="if (event.target === this) closeCommentsModal()" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end justify-center">
     <div class="bg-zinc-900 rounded-t-2xl max-w-md w-full p-4 h-3/4 flex flex-col">
       <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
@@ -353,6 +401,13 @@
     let countdownInterval = null;
     let remainingSeconds = MAX_VIDEO_SECONDS;
 
+    // محادثات صوتية
+    let activeChatPeer = null;
+    let voiceStream = null;
+    let voiceRecorder = null;
+    let voiceChunks = [];
+    let isVoiceRecording = false;
+
     function validateUsername(raw) {
       const cleaned = (raw || "").trim().replace(/^@+/, "");
       if (cleaned.length < 3) {
@@ -369,34 +424,50 @@
       return { ok: true, value: cleaned };
     }
 
-    function initTermsGate() {
-      const accepted = localStorage.getItem(TERMS_STORAGE_KEY) === "true";
-      if (!accepted) {
+    function hasAcceptedTerms() {
+      return localStorage.getItem(TERMS_STORAGE_KEY) === "true";
+    }
+
+    function enforceTermsGate() {
+      if (!hasAcceptedTerms()) {
         document.getElementById('termsModal').classList.remove('hidden');
-      } else if (!currentUser) {
-        document.getElementById('authModal').classList.remove('hidden');
+        document.getElementById('authModal').classList.add('hidden');
+        document.getElementById('nicknameModal').classList.add('hidden');
+        document.getElementById('mainApp').classList.add('hidden');
+        return false;
       }
+      document.getElementById('termsModal').classList.add('hidden');
+      return true;
     }
 
     window.acceptTerms = () => {
       localStorage.setItem(TERMS_STORAGE_KEY, "true");
       document.getElementById('termsModal').classList.add('hidden');
-      if (!currentUser) document.getElementById('authModal').classList.remove('hidden');
+      if (currentUser && currentUserData) {
+        startApp();
+      } else if (currentUser) {
+        document.getElementById('nicknameModal').classList.remove('hidden');
+      } else {
+        document.getElementById('authModal').classList.remove('hidden');
+      }
     };
 
     window.loginGoogle = async () => {
+      if (!enforceTermsGate()) return;
       try { await signInWithPopup(auth, new GoogleAuthProvider()); }
       catch (e) { alert("خطأ في تسجيل قوقل: " + e.message); }
     };
     window.loginApple = async () => {
+      if (!enforceTermsGate()) return;
       try { await signInWithPopup(auth, new OAuthProvider('apple.com')); }
       catch (e) { alert("تأكد من تفعيل Apple في Firebase: " + e.message); }
     };
 
     onAuthStateChanged(auth, async (user) => {
+      if (!enforceTermsGate()) return;
+
       if (user) {
         currentUser = user;
-        document.getElementById('termsModal').classList.add('hidden');
         document.getElementById('authModal').classList.add('hidden');
         const userRef = doc(db, "users", user.uid);
         const snap = await getDoc(userRef);
@@ -413,11 +484,12 @@
           startApp();
         }
       } else {
-        initTermsGate();
+        document.getElementById('authModal').classList.remove('hidden');
       }
     });
 
     window.saveInitialProfile = async () => {
+      if (!enforceTermsGate()) return;
       const nickname = document.getElementById('initNickname').value.trim();
       const check = validateUsername(document.getElementById('initUsername').value);
       if (!nickname) return alert("أدخل اللقب أولاً");
@@ -441,17 +513,35 @@
     };
 
     function startApp() {
+      if (!enforceTermsGate()) return;
       document.getElementById('mainApp').classList.remove('hidden');
-      refreshInboxBadge();
+      renderInboxFromCacheAndSync();
+      refreshChatBadge();
       loadApprovedVideos();
       loadMyProfile();
     }
 
-    async function refreshInboxBadge() {
-      if (!currentUser) return;
-      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
-      const snap = await getDocs(q);
-      const unread = snap.docs.filter(d => !d.data().read).length;
+    // صندوق الوارد السريع بكاش محلي ومزامنة فورية
+    function inboxCacheKey() {
+      return `qayyim_inbox_${currentUser?.uid || 'guest'}`;
+    }
+
+    function readInboxCache() {
+      try {
+        return JSON.parse(localStorage.getItem(inboxCacheKey()) || "[]");
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeInboxCache(items) {
+      try {
+        localStorage.setItem(inboxCacheKey(), JSON.stringify(items));
+      } catch (_) {}
+    }
+
+    function renderInboxBadgeCount(items) {
+      const unread = items.filter(m => !m.read).length;
       const badge = document.getElementById('inboxBadge');
       if (unread > 0) {
         badge.innerText = unread;
@@ -461,38 +551,380 @@
       }
     }
 
-    window.openInboxModal = async () => {
-      document.getElementById('inboxModal').classList.remove('hidden');
+    function renderInboxRows(items) {
       const list = document.getElementById('inboxList');
-      list.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
-
-      const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
-      const snap = await getDocs(q);
-      const items = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
       if (!items.length) {
         list.innerHTML = `<p class="text-zinc-500 text-center py-6">صندوق الوارد فارغ</p>`;
         return;
       }
-
       list.innerHTML = items.map(m => `
         <div class="bg-zinc-800/90 border border-zinc-700/70 rounded-xl p-3 space-y-1">
           <div class="font-bold text-emerald-400 text-xs">${m.title || 'رسالة من الإدارة'}</div>
           <div class="text-zinc-200 text-sm">${m.body || ''}</div>
         </div>
       `).join('');
+    }
 
-      for (const m of items) {
-        if (!m.read) {
-          await updateDoc(doc(db, "inbox", m.id), { read: true });
+    async function renderInboxFromCacheAndSync() {
+      if (!currentUser) return;
+      const cached = readInboxCache();
+      renderInboxBadgeCount(cached);
+
+      try {
+        const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
+        const snap = await getDocs(q);
+        const fresh = snap.docs
+          .map(d => ({
+            id: d.id,
+            title: d.data().title || '',
+            body: d.data().body || '',
+            read: !!d.data().read,
+            ts: d.data().createdAt?.seconds || 0
+          }))
+          .sort((a, b) => b.ts - a.ts);
+        writeInboxCache(fresh);
+        renderInboxBadgeCount(fresh);
+        if (!document.getElementById('inboxModal').classList.contains('hidden')) {
+          renderInboxRows(fresh);
         }
-      }
-      refreshInboxBadge();
+      } catch (_) {}
+    }
+
+    window.openInboxModal = async () => {
+      document.getElementById('inboxModal').classList.remove('hidden');
+      const items = readInboxCache();
+      renderInboxRows(items);
+
+      const updated = items.map(m => ({ ...m, read: true }));
+      writeInboxCache(updated);
+      renderInboxBadgeCount(updated);
+
+      try {
+        const q = query(collection(db, "inbox"), where("targetUid", "==", currentUser.uid));
+        const snap = await getDocs(q);
+        const serverItems = snap.docs
+          .map(d => ({
+            id: d.id,
+            title: d.data().title || '',
+            body: d.data().body || '',
+            read: true,
+            ts: d.data().createdAt?.seconds || 0
+          }))
+          .sort((a, b) => b.ts - a.ts);
+        writeInboxCache(serverItems);
+        renderInboxRows(serverItems);
+        for (const d of snap.docs) {
+          if (!d.data().read) {
+            updateDoc(doc(db, "inbox", d.id), { read: true }).catch(() => {});
+          }
+        }
+      } catch (_) {}
     };
 
+    // المحادثات الصوتية + طلبات المراسلة
+    function getChatPairId(uidA, uidB) {
+      return [uidA, uidB].sort().join("_");
+    }
+
+    function formatClockTime(dateObj) {
+      try {
+        return dateObj.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    async function refreshChatBadge() {
+      if (!currentUser) return;
+      try {
+        const q = query(collection(db, "chat_requests"), where("toUid", "==", currentUser.uid), where("status", "==", "pending"));
+        const snap = await getDocs(q);
+        const badge = document.getElementById('chatReqBadge');
+        if (snap.size > 0) {
+          badge.innerText = snap.size;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } catch (_) {}
+    }
+
+    window.openChatHubModal = async () => {
+      document.getElementById('chatHubModal').classList.remove('hidden');
+      backToChatContacts();
+      await loadChatHubLists();
+    };
+
+    window.closeChatHubModal = () => {
+      stopVoiceNoteRecording(false);
+      activeChatPeer = null;
+      document.getElementById('chatHubModal').classList.add('hidden');
+    };
+
+    window.backToChatContacts = () => {
+      stopVoiceNoteRecording(false);
+      activeChatPeer = null;
+      document.getElementById('voiceChatRoomView').classList.add('hidden');
+      document.getElementById('chatContactsView').classList.remove('hidden');
+      document.getElementById('chatHubTitle').innerText = "المحادثات الصوتية";
+    };
+
+    async function loadChatHubLists() {
+      const reqSection = document.getElementById('chatRequestsSection');
+      const reqList = document.getElementById('chatRequestsList');
+      const friendsList = document.getElementById('chatFriendsList');
+
+      reqList.innerHTML = `<p class="text-zinc-500 text-xs">جاري التحميل...</p>`;
+      friendsList.innerHTML = `<p class="text-zinc-500 text-xs">جاري التحميل...</p>`;
+
+      try {
+        const reqSnap = await getDocs(query(collection(db, "chat_requests"), where("toUid", "==", currentUser.uid), where("status", "==", "pending")));
+        if (reqSnap.empty) {
+          reqSection.classList.add('hidden');
+        } else {
+          reqSection.classList.remove('hidden');
+          const rows = [];
+          for (const d of reqSnap.docs) {
+            const r = d.data();
+            const uSnap = await getDoc(doc(db, "users", r.fromUid));
+            const u = uSnap.exists() ? uSnap.data() : { uid: r.fromUid, nickname: 'مستخدم', username: '' };
+            rows.push(`
+              <div class="flex justify-between items-center bg-zinc-800/90 border border-amber-500/40 p-2.5 rounded-xl">
+                <div>
+                  <div class="font-bold text-sm">${u.nickname}</div>
+                  <div class="text-[11px] text-zinc-400">أرسل طلب مراسلة صوتية</div>
+                </div>
+                <button type="button" onclick="acceptChatRequest('${d.id}', '${u.uid}')" class="px-3 py-1.5 bg-emerald-600 rounded-lg text-xs font-bold cursor-pointer">قبول</button>
+              </div>
+            `);
+          }
+          reqList.innerHTML = rows.join('');
+        }
+
+        const following = currentUserData.following || [];
+        const followers = currentUserData.followers || [];
+        const candidateUids = Array.from(new Set([...following, ...followers])).filter(u => u !== currentUser.uid);
+
+        const friendRows = [];
+        for (const uid of candidateUids) {
+          const uSnap = await getDoc(doc(db, "users", uid));
+          if (!uSnap.exists()) continue;
+          const u = uSnap.data();
+          const mutual = following.includes(uid) && followers.includes(uid);
+          friendRows.push(`
+            <div onclick="openChatWithUser('${u.uid}')" class="flex justify-between items-center bg-zinc-800/80 p-2.5 rounded-xl cursor-pointer hover:bg-zinc-800">
+              <div class="flex items-center gap-2.5">
+                <img src="${u.avatar || ''}" class="w-10 h-10 rounded-full object-cover bg-zinc-700" />
+                <div>
+                  <div class="font-bold text-sm">${u.nickname}</div>
+                  <div class="text-[11px] ${mutual ? 'text-emerald-400' : 'text-zinc-400'}">${mutual ? 'صديق متبادل' : 'متابعة / متابع'}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-emerald-400">فتح</span>
+            </div>
+          `);
+        }
+
+        friendsList.innerHTML = friendRows.join('') || `<p class="text-zinc-500 text-xs text-center py-4">لا توجد محادثات بعد</p>`;
+      } catch (err) {
+        showError("تعذر تحميل المحادثات: " + err.message);
+      }
+    }
+
+    window.acceptChatRequest = async (requestId, senderUid) => {
+      try {
+        await updateDoc(doc(db, "chat_requests", requestId), { status: "accepted" });
+        await refreshChatBadge();
+        await loadChatHubLists();
+        await openChatWithUser(senderUid);
+      } catch (err) {
+        showError("تعذر قبول الطلب: " + err.message);
+      }
+    };
+
+    window.openChatWithUser = async (targetUid) => {
+      if (!targetUid || targetUid === currentUser.uid) return;
+      document.getElementById('chatHubModal').classList.remove('hidden');
+
+      const uSnap = await getDoc(doc(db, "users", targetUid));
+      if (!uSnap.exists()) return alert("الحساب غير موجود");
+      const peer = uSnap.data();
+
+      const followingMe = (peer.following || []).includes(currentUser.uid);
+      const iFollowPeer = (currentUserData.following || []).includes(targetUid);
+      const isMutualFriend = followingMe && iFollowPeer;
+
+      if (!isMutualFriend) {
+        const sentSnap = await getDocs(query(
+          collection(db, "chat_requests"),
+          where("fromUid", "==", currentUser.uid),
+          where("toUid", "==", targetUid)
+        ));
+        const acceptedSent = sentSnap.docs.some(d => d.data().status === "accepted");
+
+        const incomingSnap = await getDocs(query(
+          collection(db, "chat_requests"),
+          where("fromUid", "==", targetUid),
+          where("toUid", "==", currentUser.uid)
+        ));
+        const acceptedIncoming = incomingSnap.docs.some(d => d.data().status === "accepted");
+
+        if (!acceptedSent && !acceptedIncoming) {
+          if (sentSnap.empty) {
+            await addDoc(collection(db, "chat_requests"), {
+              fromUid: currentUser.uid,
+              toUid: targetUid,
+              status: "pending",
+              createdAt: serverTimestamp()
+            });
+          }
+          alert(`تم إرسال طلب محادثة إلى ${peer.nickname}. سيظهر له خيار القبول قبل بدء السوالف.`);
+          return;
+        }
+      }
+
+      activeChatPeer = peer;
+      document.getElementById('chatContactsView').classList.add('hidden');
+      document.getElementById('voiceChatRoomView').classList.remove('hidden');
+      document.getElementById('chatHubTitle').innerText = "محادثة صوتية";
+      document.getElementById('activeChatPeerName').innerText = peer.nickname;
+      await renderVoiceMessages();
+    };
+
+    async function renderVoiceMessages() {
+      if (!activeChatPeer) return;
+      const area = document.getElementById('voiceMessagesArea');
+      const pairId = getChatPairId(currentUser.uid, activeChatPeer.uid);
+
+      const snap = await getDocs(query(collection(db, "voice_messages"), where("pairId", "==", pairId)));
+      const msgs = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+
+      if (!msgs.length) {
+        area.innerHTML = `<p class="text-zinc-500 text-xs text-center py-8">سجل أول رسالة صوتية للبدء</p>`;
+        return;
+      }
+
+      // أنا الراسل يمين + الساعة، خويي يسار + الساعة
+      area.innerHTML = msgs.map(m => {
+        const isMine = m.senderId === currentUser.uid;
+        const timeText = m.createdAt?.toDate ? formatClockTime(m.createdAt.toDate()) : (m.clockLabel || "");
+        if (isMine) {
+          return `
+            <div class="flex flex-col items-end space-y-1">
+              <div class="max-w-[82%] bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-2.5">
+                <audio controls src="${m.audioUrl}" class="h-9 max-w-[230px]"></audio>
+              </div>
+              <span class="text-[10px] text-zinc-400 px-1">${timeText}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex flex-col items-start space-y-1">
+            <div class="max-w-[82%] bg-zinc-800 border border-zinc-700/70 rounded-2xl p-2.5">
+              <audio controls src="${m.audioUrl}" class="h-9 max-w-[230px]"></audio>
+            </div>
+            <span class="text-[10px] text-zinc-400 px-1">${timeText}</span>
+          </div>
+        `;
+      }).join('');
+
+      area.scrollTop = area.scrollHeight;
+    }
+
+    window.toggleVoiceNoteRecording = async () => {
+      if (!activeChatPeer) return;
+      const btn = document.getElementById('voiceRecordBtn');
+      const status = document.getElementById('voiceRecStatus');
+
+      if (!isVoiceRecording) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return alert("المتصفح لا يدعم التسجيل الصوتي.");
+          }
+          voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          voiceChunks = [];
+          voiceRecorder = new MediaRecorder(voiceStream);
+          voiceRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) voiceChunks.push(e.data);
+          };
+          voiceRecorder.onstop = async () => {
+            if (voiceStream) {
+              voiceStream.getTracks().forEach(t => t.stop());
+              voiceStream = null;
+            }
+            const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || "audio/webm" });
+            if (!blob.size) return;
+
+            status.innerText = "جاري الإرسال...";
+            try {
+              const audioFile = new File([blob], `voice_${Date.now()}.webm`, { type: blob.type });
+              const formData = new FormData();
+              formData.append("file", audioFile);
+              formData.append("upload_preset", UPLOAD_PRESET);
+
+              const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+                method: "POST",
+                body: formData
+              });
+              const data = await res.json();
+              if (!data.secure_url) throw new Error("فشل رفع الصوت");
+
+              await addDoc(collection(db, "voice_messages"), {
+                pairId: getChatPairId(currentUser.uid, activeChatPeer.uid),
+                senderId: currentUser.uid,
+                receiverId: activeChatPeer.uid,
+                audioUrl: data.secure_url,
+                clockLabel: formatClockTime(new Date()),
+                createdAt: serverTimestamp()
+              });
+
+              status.innerText = "";
+              await renderVoiceMessages();
+            } catch (err) {
+              status.innerText = "";
+              showError("تعذر إرسال الرسالة الصوتية: " + err.message);
+            }
+          };
+
+          voiceRecorder.start();
+          isVoiceRecording = true;
+          btn.innerText = "إيقاف وإرسال الصوت";
+          btn.classList.replace("bg-emerald-600", "bg-red-600");
+          status.innerText = "جاري التسجيل...";
+        } catch (err) {
+          alert("تعذر الوصول للميكروفون: " + err.message);
+        }
+      } else {
+        stopVoiceNoteRecording(true);
+      }
+    };
+
+    function stopVoiceNoteRecording(shouldSend) {
+      const btn = document.getElementById('voiceRecordBtn');
+      const status = document.getElementById('voiceRecStatus');
+      if (voiceRecorder && isVoiceRecording) {
+        isVoiceRecording = false;
+        if (!shouldSend) {
+          voiceRecorder.onstop = null;
+        }
+        try { voiceRecorder.stop(); } catch (_) {}
+      }
+      if (voiceStream) {
+        voiceStream.getTracks().forEach(t => t.stop());
+        voiceStream = null;
+      }
+      if (btn) {
+        btn.innerText = "تسجيل رسالة صوتية";
+        btn.classList.remove("bg-red-600");
+        btn.classList.add("bg-emerald-600");
+      }
+      if (status) status.innerText = "";
+    }
+
     window.switchTab = (tab) => {
+      if (!enforceTermsGate()) return;
       if (tab !== 'upload') stopInAppCamera();
       ['explore', 'upload', 'profile'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
@@ -501,7 +933,8 @@
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
       document.getElementById(`nav-${tab}`).classList.replace('text-zinc-400', 'text-emerald-400');
       if (tab === 'profile') {
-        refreshInboxBadge();
+        renderInboxFromCacheAndSync();
+        refreshChatBadge();
         loadMyProfile();
       }
       if (tab === 'explore') loadApprovedVideos();
@@ -703,7 +1136,6 @@
       body.innerHTML = rows.join('') || `<p class="text-zinc-500 text-center">لا يوجد مستخدمون</p>`;
     };
 
-    // التعليقات + لايك لأي تعليق + الردود
     function getVideoById(videoId) {
       return approvedVideos.find(v => v.id === videoId) || currentProfileVideos.find(v => v.id === videoId);
     }
@@ -972,6 +1404,15 @@
       };
     };
 
+    async function isAutoApproveEnabled() {
+      try {
+        const s = await getDoc(doc(db, "settings", "admin_config"));
+        return s.exists() ? !!s.data().autoApprove : false;
+      } catch (_) {
+        return false;
+      }
+    }
+
     window.uploadVideo = async () => {
       if (!selectedVideoFile) return alert("صور مقطعاً داخل الموقع أو اختر مقطعاً لا يتجاوز 60 ثانية أولاً");
       const btn = document.getElementById('uploadBtn');
@@ -980,6 +1421,9 @@
       status.innerText = "جاري رفع المقطع، انتظر قليلاً...";
 
       try {
+        const autoApprove = await isAutoApproveEnabled();
+        const initialStatus = autoApprove ? "approved" : "pending";
+
         const formData = new FormData();
         formData.append("file", selectedVideoFile);
         formData.append("upload_preset", UPLOAD_PRESET);
@@ -998,7 +1442,7 @@
           authorId: currentUser.uid,
           authorNickname: currentUserData.nickname,
           authorAvatar: currentUserData.avatar,
-          status: "pending",
+          status: initialStatus,
           likes: [],
           comments: [],
           createdAt: serverTimestamp()
@@ -1010,7 +1454,9 @@
         status.innerText = "";
 
         const notice = document.getElementById('profileNotice');
-        notice.innerText = "تم إرسال المقطع بنجاح وهو الآن بانتظار موافقة الإدارة.";
+        notice.innerText = autoApprove
+          ? "تم نشر المقطع مباشرة في الإكسبلور."
+          : "تم إرسال المقطع بنجاح وهو الآن بانتظار موافقة الإدارة.";
         notice.classList.remove('hidden');
         switchTab('profile');
       } catch (err) {
@@ -1023,6 +1469,7 @@
     async function loadMyProfile() { viewUserProfile(currentUser.uid); }
 
     window.viewUserProfile = async (uid) => {
+      if (!enforceTermsGate()) return;
       pauseAllFeedVideos();
       ['explore', 'upload', 'profile'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
@@ -1203,7 +1650,7 @@
       location.reload();
     };
 
-    initTermsGate();
+    enforceTermsGate();
   </script>
 </body>
 </html>
