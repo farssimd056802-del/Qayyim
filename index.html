@@ -31,10 +31,10 @@
 
   <div id="debugBanner" class="hidden fixed top-2 left-2 right-2 z-[70] bg-red-950 border border-red-500 text-red-200 text-xs p-3 rounded-xl"></div>
 
-  <!-- 1. شاشة الشروط الإجبارية (لا يفتح الموقع إلا بعد الموافقة عليها) -->
+  <!-- 1. شاشة الشروط (تتحكم فيها إعدادات الأدمن) -->
   <div id="termsModal" class="hidden fixed inset-0 bg-zinc-950 z-[60] flex items-center justify-center p-5">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
-      <h2 class="text-xl font-bold text-emerald-400">شروط وضوابط الاستخدام</h2>
+      <h2 id="termsPlatformTitle" class="text-xl font-bold text-emerald-400">شروط وضوابط الاستخدام</h2>
       <div class="text-sm text-zinc-200 space-y-2 text-right bg-zinc-800/80 p-4 rounded-xl leading-relaxed">
         <p>• ممنوع نشر صور أو مقاطع البنات نهائياً.</p>
         <p>• ممنوع الموسيقى بجميع أنواعها (يُسمح فقط بالقرآن الكريم أو الأناشيد الإسلامية الخالية من الموسيقى).</p>
@@ -129,7 +129,6 @@
           <button id="backToMyProfileBtn" type="button" onclick="loadMyProfile()" class="hidden px-2.5 py-1 bg-zinc-800 rounded-lg text-xs cursor-pointer">حسابي</button>
           <span id="profileHeaderUser" class="font-bold text-sm">@user</span>
         </div>
-        <!-- أعلى يمين الملف الشخصي: المحادثة + الوارد + الإعدادات -->
         <div class="flex items-center gap-2">
           <button id="chatOpenBtn" type="button" onclick="openChatHubModal()" class="relative px-3 py-1.5 bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 rounded-xl text-xs font-bold cursor-pointer">
             المحادثة
@@ -144,6 +143,7 @@
       </div>
 
       <div id="profileNotice" class="hidden mx-4 mt-3 p-3 rounded-xl bg-emerald-950/70 border border-emerald-600/50 text-xs text-emerald-300 text-center"></div>
+      <div id="profileRedAlert" class="hidden mx-4 mt-3 p-3 rounded-xl bg-red-950/90 border border-red-500 text-xs font-bold text-red-300 text-center"></div>
 
       <div class="flex flex-col items-center p-5 space-y-3">
         <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=10b981&color=fff" class="w-24 h-24 rounded-full object-cover border-2 border-emerald-500" />
@@ -209,7 +209,6 @@
         <button type="button" onclick="closeChatHubModal()" class="cursor-pointer text-xs px-2.5 py-1 bg-zinc-800 rounded-lg">إغلاق</button>
       </div>
 
-      <!-- قائمة المحادثات والطلبات -->
       <div id="chatContactsView" class="flex-1 overflow-y-auto space-y-4">
         <div id="chatRequestsSection" class="hidden space-y-2">
           <div class="text-xs font-bold text-amber-400">طلبات مراسلة بانتظار القبول</div>
@@ -221,7 +220,6 @@
         </div>
       </div>
 
-      <!-- غرفة المحادثة الصوتية (أنا يمين + الساعة، خويي يسار + الساعة) -->
       <div id="voiceChatRoomView" class="hidden flex-1 flex flex-col">
         <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
           <button type="button" onclick="backToChatContacts()" class="text-xs px-2.5 py-1 bg-zinc-800 rounded-lg cursor-pointer">رجوع للقائمة</button>
@@ -393,6 +391,12 @@
     let videoObserver = null;
     let isMuted = false;
 
+    let adminConfig = {
+      autoApprove: false,
+      showTermsScreen: true,
+      platformName: "قيم"
+    };
+
     // كاميرا + عداد تنازلي 60 ثانية
     let cameraStream = null;
     let mediaRecorder = null;
@@ -407,6 +411,33 @@
     let voiceRecorder = null;
     let voiceChunks = [];
     let isVoiceRecording = false;
+
+    async function loadPlatformConfig() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "admin_config"));
+        if (snap.exists()) {
+          const d = snap.data();
+          adminConfig = {
+            autoApprove: !!d.autoApprove,
+            showTermsScreen: d.showTermsScreen !== false,
+            platformName: (d.platformName || "قيم").trim() || "قيم"
+          };
+        }
+      } catch (_) {}
+      document.title = `${adminConfig.platformName} - منصة الفيديو`;
+    }
+
+    function showRedProfileAlert(msg) {
+      const box = document.getElementById('profileRedAlert');
+      box.innerText = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideRedProfileAlert() {
+      const box = document.getElementById('profileRedAlert');
+      box.innerText = "";
+      box.classList.add('hidden');
+    }
 
     function validateUsername(raw) {
       const cleaned = (raw || "").trim().replace(/^@+/, "");
@@ -425,6 +456,7 @@
     }
 
     function hasAcceptedTerms() {
+      if (!adminConfig.showTermsScreen) return true;
       return localStorage.getItem(TERMS_STORAGE_KEY) === "true";
     }
 
@@ -464,6 +496,7 @@
     };
 
     onAuthStateChanged(auth, async (user) => {
+      await loadPlatformConfig();
       if (!enforceTermsGate()) return;
 
       if (user) {
@@ -521,7 +554,6 @@
       loadMyProfile();
     }
 
-    // صندوق الوارد السريع بكاش محلي ومزامنة فورية
     function inboxCacheKey() {
       return `qayyim_inbox_${currentUser?.uid || 'guest'}`;
     }
@@ -621,7 +653,6 @@
       } catch (_) {}
     };
 
-    // المحادثات الصوتية + طلبات المراسلة
     function getChatPairId(uidA, uidB) {
       return [uidA, uidB].sort().join("_");
     }
@@ -806,7 +837,6 @@
         return;
       }
 
-      // أنا الراسل يمين + الساعة، خويي يسار + الساعة
       area.innerHTML = msgs.map(m => {
         const isMine = m.senderId === currentUser.uid;
         const timeText = m.createdAt?.toDate ? formatClockTime(m.createdAt.toDate()) : (m.clockLabel || "");
@@ -1077,9 +1107,48 @@
       }
     };
 
-    window.toggleFollow = async (targetUid) => {
+    async function isKnownAccount(targetUser) {
+      if (!targetUser || !currentUserData) return false;
+      const uid = targetUser.uid;
+      const myFollowing = currentUserData.following || [];
+      const myFollowers = currentUserData.followers || [];
+      const peerFollowing = targetUser.following || [];
+      const peerFollowers = targetUser.followers || [];
+
+      if (myFollowing.includes(uid) || myFollowers.includes(uid) || peerFollowing.includes(currentUser.uid) || peerFollowers.includes(currentUser.uid)) {
+        return true;
+      }
+
+      try {
+        const sentReq = await getDocs(query(collection(db, "chat_requests"), where("fromUid", "==", currentUser.uid), where("toUid", "==", uid)));
+        if (!sentReq.empty) return true;
+        const recvReq = await getDocs(query(collection(db, "chat_requests"), where("fromUid", "==", uid), where("toUid", "==", currentUser.uid)));
+        if (!recvReq.empty) return true;
+      } catch (_) {}
+
+      return false;
+    }
+
+    window.toggleFollow = async (targetUid, fromProfile = false) => {
       if (!targetUid || targetUid === currentUser.uid) return;
+      hideRedProfileAlert();
       const following = (currentUserData.following || []).includes(targetUid);
+
+      if (!following) {
+        const peerSnap = await getDoc(doc(db, "users", targetUid));
+        const peerData = peerSnap.exists() ? peerSnap.data() : { uid: targetUid };
+        const known = await isKnownAccount(peerData);
+        if (!known) {
+          const msg = "لا يمكنك متابعة حساب لا تعرفه.";
+          if (fromProfile || document.getElementById('tab-profile').classList.contains('hidden') === false) {
+            showRedProfileAlert(msg);
+          } else {
+            alert(msg);
+          }
+          return;
+        }
+      }
+
       try {
         await updateDoc(doc(db, "users", currentUser.uid), {
           following: following ? arrayRemove(targetUid) : arrayUnion(targetUid)
@@ -1100,7 +1169,7 @@
 
     window.toggleFollowFromProfile = async () => {
       if (!viewedProfileUser || viewedProfileUser.uid === currentUser.uid) return;
-      await toggleFollow(viewedProfileUser.uid);
+      await toggleFollow(viewedProfileUser.uid, true);
     };
 
     window.openFollowList = async (mode) => {
@@ -1123,7 +1192,7 @@
         if (s.exists()) {
           const u = s.data();
           rows.push(`
-            <div onclick="document.getElementById('followListModal').classList.add('hidden'); viewUserProfile('${u.uid}')" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer">
+            <div onclick="document.getElementById('followListModal').classList.add('hidden'); viewUserProfile('${u.uid}')" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer hover:bg-zinc-700/70">
               <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover" />
               <div>
                 <div class="font-bold text-sm">${u.nickname}</div>
@@ -1275,7 +1344,6 @@
       }
     };
 
-    // الكاميرا بحد 60 ثانية وعدّاد تنازلي
     window.startInAppCamera = async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1405,12 +1473,8 @@
     };
 
     async function isAutoApproveEnabled() {
-      try {
-        const s = await getDoc(doc(db, "settings", "admin_config"));
-        return s.exists() ? !!s.data().autoApprove : false;
-      } catch (_) {
-        return false;
-      }
+      await loadPlatformConfig();
+      return !!adminConfig.autoApprove;
     }
 
     window.uploadVideo = async () => {
@@ -1470,6 +1534,7 @@
 
     window.viewUserProfile = async (uid) => {
       if (!enforceTermsGate()) return;
+      hideRedProfileAlert();
       pauseAllFeedVideos();
       ['explore', 'upload', 'profile'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
@@ -1650,7 +1715,10 @@
       location.reload();
     };
 
-    enforceTermsGate();
+    (async () => {
+      await loadPlatformConfig();
+      enforceTermsGate();
+    })();
   </script>
 </body>
 </html>
