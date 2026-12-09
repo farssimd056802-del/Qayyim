@@ -26,6 +26,7 @@
         <button type="button" onclick="switchAdminTab('users')" id="atab-users" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الحسابات والمقاطع</button>
         <button type="button" onclick="switchAdminTab('reports')" id="atab-reports" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">البلاغات</button>
         <button type="button" onclick="switchAdminTab('messages')" id="atab-messages" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الرسائل</button>
+        <button type="button" onclick="switchAdminTab('settings')" id="atab-settings" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الإعدادات</button>
       </div>
     </div>
 
@@ -88,11 +89,26 @@
         <p id="msgFeedback" class="text-xs text-emerald-400 text-center"></p>
       </div>
     </section>
+
+    <!-- 5. قسم إعدادات الإدارة -->
+    <section id="section-settings" class="hidden space-y-4">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-xl space-y-4">
+        <h2 class="font-bold text-emerald-400">إعدادات النشر</h2>
+        <div class="flex items-center justify-between gap-4 bg-zinc-800/70 p-4 rounded-xl">
+          <div>
+            <div class="font-bold text-sm">نشر المقاطع بدون فحص من الإدارة</div>
+            <div class="text-xs text-zinc-400 mt-1">عند التفعيل: ينتشر المقطع فوراً. عند الإيقاف: يمر على مراجعتك أولاً.</div>
+          </div>
+          <input id="autoApproveToggle" type="checkbox" onchange="saveAutoApproveSetting()" class="w-6 h-6 accent-emerald-500 cursor-pointer" />
+        </div>
+        <p id="settingsFeedback" class="text-xs text-emerald-400"></p>
+      </div>
+    </section>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, query, where, getDocs, doc, getDoc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, collection, query, where, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAI23gvlRESb1Eivn5xjuq1y9U-pcixYsw",
@@ -114,6 +130,7 @@
       if (document.getElementById('adminPin').value === SECRET_PIN) {
         document.getElementById('pinScreen').classList.add('hidden');
         document.getElementById('adminPanel').classList.remove('hidden');
+        loadAdminSettings();
         loadPending();
       } else {
         alert("الرقم السري غير صحيح!");
@@ -121,7 +138,7 @@
     };
 
     window.switchAdminTab = (tab) => {
-      ['pending', 'users', 'reports', 'messages'].forEach(t => {
+      ['pending', 'users', 'reports', 'messages', 'settings'].forEach(t => {
         document.getElementById(`section-${t}`).classList.add('hidden');
         const btn = document.getElementById(`atab-${t}`);
         btn.classList.remove('bg-emerald-600');
@@ -135,6 +152,23 @@
       if (tab === 'pending') loadPending();
       if (tab === 'users') searchUsers();
       if (tab === 'reports') loadReports();
+      if (tab === 'settings') loadAdminSettings();
+    };
+
+    async function loadAdminSettings() {
+      try {
+        const s = await getDoc(doc(db, "settings", "admin_config"));
+        const enabled = s.exists() ? !!s.data().autoApprove : false;
+        document.getElementById('autoApproveToggle').checked = enabled;
+      } catch (_) {}
+    }
+
+    window.saveAutoApproveSetting = async () => {
+      const enabled = document.getElementById('autoApproveToggle').checked;
+      await setDoc(doc(db, "settings", "admin_config"), { autoApprove: enabled }, { merge: true });
+      document.getElementById('settingsFeedback').innerText = enabled
+        ? "تم تفعيل النشر التلقائي بدون فحص الإدارة."
+        : "تم إيقاف النشر التلقائي؛ ستصل المقاطع للمراجعة أولاً.";
     };
 
     async function pushInbox(targetUid, title, body) {
@@ -147,7 +181,6 @@
       });
     }
 
-    // 1. المراجعة
     window.loadPending = async () => {
       const q = query(collection(db, "videos"), where("status", "==", "pending"));
       const snap = await getDocs(q);
@@ -218,7 +251,6 @@
       }
     };
 
-    // 2. البحث عن حساب ومقاطعه وإدارته
     window.searchUsers = async () => {
       const term = document.getElementById('userSearchInput').value.trim().toLowerCase();
       const snap = await getDocs(collection(db, "users"));
@@ -299,7 +331,6 @@
       openUserManager(uid);
     };
 
-    // 3. البلاغات
     window.loadReports = async () => {
       const snap = await getDocs(collection(db, "reports"));
       const reports = snap.docs
@@ -330,7 +361,6 @@
       loadReports();
     };
 
-    // 4. الرسائل الجماعية أو باليوزر
     window.toggleTargetUsernameField = () => {
       const mode = document.getElementById('msgTargetMode').value;
       document.getElementById('targetUsernameBox').classList.toggle('hidden', mode !== 'username');
