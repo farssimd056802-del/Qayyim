@@ -151,11 +151,11 @@
         <a id="profileLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-400 underline hidden">الرابط</a>
 
         <div class="flex gap-8 text-center py-2">
-          <button type="button" onclick="openFollowList('following')" class="cursor-pointer">
+          <button id="btnOpenFollowing" type="button" class="cursor-pointer">
             <div id="statFollowing" class="font-bold">0</div>
             <div class="text-xs text-zinc-400">أتابع</div>
           </button>
-          <button type="button" onclick="openFollowList('followers')" class="cursor-pointer">
+          <button id="btnOpenFollowers" type="button" class="cursor-pointer">
             <div id="statFollowers" class="font-bold">0</div>
             <div class="text-xs text-zinc-400">يتابعوني</div>
           </button>
@@ -172,13 +172,13 @@
         </div>
 
         <div id="otherUserActions" class="hidden flex gap-2">
-          <button id="profileFollowBtn" type="button" onclick="toggleFollowFromProfile()" class="px-6 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">
+          <button id="profileFollowBtn" type="button" class="px-6 py-2 bg-emerald-600 rounded-xl text-sm font-bold cursor-pointer">
             متابعة
           </button>
-          <button type="button" onclick="openChatWithUser(viewedProfileUser?.uid)" class="px-5 py-2 bg-zinc-800 border border-zinc-700 text-emerald-300 rounded-xl text-sm font-bold cursor-pointer">
+          <button id="profileChatBtn" type="button" class="px-5 py-2 bg-zinc-800 border border-zinc-700 text-emerald-300 rounded-xl text-sm font-bold cursor-pointer">
             محادثة
           </button>
-          <button type="button" onclick="openReportModal()" class="px-5 py-2 bg-red-950/80 border border-red-700/60 text-red-300 rounded-xl text-sm font-bold cursor-pointer">
+          <button id="profileReportBtn" type="button" class="px-5 py-2 bg-red-950/80 border border-red-700/60 text-red-300 rounded-xl text-sm font-bold cursor-pointer">
             بلاغ
           </button>
         </div>
@@ -205,7 +205,7 @@
   <div id="chatHubModal" onclick="if (event.target === this) closeChatHubModal()" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-4 h-[82vh] flex flex-col space-y-3">
       <div class="flex justify-between items-center pb-2 border-b border-zinc-800">
-        <h3 id="chatHubTitle" class="font-bold text-sm text-emerald-400">المحادثات الصوتية</h3>
+        <h3 id="chatHubTitle" class="font-bold text-sm text-emerald-400">المحادثات</h3>
         <button type="button" onclick="closeChatHubModal()" class="cursor-pointer text-xs px-2.5 py-1 bg-zinc-800 rounded-lg">إغلاق</button>
       </div>
 
@@ -229,11 +229,17 @@
 
         <div id="voiceMessagesArea" class="flex-1 overflow-y-auto py-3 space-y-3"></div>
 
-        <div class="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
-          <button id="voiceRecordBtn" type="button" onclick="toggleVoiceNoteRecording()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-xs cursor-pointer">
-            تسجيل رسالة صوتية
-          </button>
-          <span id="voiceRecStatus" class="text-xs text-amber-400"></span>
+        <div class="pt-2 border-t border-zinc-800 space-y-2">
+          <div class="flex items-center gap-2">
+            <input id="chatTextInput" type="text" placeholder="اكتب رسالة نصية..." class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-xs outline-none text-white" />
+            <button type="button" onclick="sendTextMessage()" class="px-3.5 py-2 bg-zinc-700 hover:bg-zinc-600 rounded-xl font-bold text-xs cursor-pointer">إرسال</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button id="voiceRecordBtn" type="button" onclick="toggleVoiceNoteRecording()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-xs cursor-pointer">
+              تسجيل رسالة صوتية
+            </button>
+            <span id="voiceRecStatus" class="text-xs text-amber-400"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -397,7 +403,6 @@
       platformName: "قيم"
     };
 
-    // كاميرا + عداد تنازلي 60 ثانية
     let cameraStream = null;
     let mediaRecorder = null;
     let recordedChunks = [];
@@ -405,12 +410,27 @@
     let countdownInterval = null;
     let remainingSeconds = MAX_VIDEO_SECONDS;
 
-    // محادثات صوتية
     let activeChatPeer = null;
     let voiceStream = null;
     let voiceRecorder = null;
     let voiceChunks = [];
     let isVoiceRecording = false;
+
+    document.getElementById('btnOpenFollowing').addEventListener('click', () => openFollowList('following'));
+    document.getElementById('btnOpenFollowers').addEventListener('click', () => openFollowList('followers'));
+    document.getElementById('profileFollowBtn').addEventListener('click', () => toggleFollowFromProfile());
+    document.getElementById('profileChatBtn').addEventListener('click', () => {
+      if (viewedProfileUser?.uid) openChatWithUser(viewedProfileUser.uid);
+    });
+    document.getElementById('profileReportBtn').addEventListener('click', () => openReportModal());
+
+    document.getElementById('followListBody').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-target-uid]');
+      if (!card) return;
+      const targetUid = card.getAttribute('data-target-uid');
+      document.getElementById('followListModal').classList.add('hidden');
+      if (targetUid) viewUserProfile(targetUid);
+    });
 
     async function loadPlatformConfig() {
       try {
@@ -697,7 +717,7 @@
       activeChatPeer = null;
       document.getElementById('voiceChatRoomView').classList.add('hidden');
       document.getElementById('chatContactsView').classList.remove('hidden');
-      document.getElementById('chatHubTitle').innerText = "المحادثات الصوتية";
+      document.getElementById('chatHubTitle').innerText = "المحادثات";
     };
 
     async function loadChatHubLists() {
@@ -723,7 +743,7 @@
               <div class="flex justify-between items-center bg-zinc-800/90 border border-amber-500/40 p-2.5 rounded-xl">
                 <div>
                   <div class="font-bold text-sm">${u.nickname}</div>
-                  <div class="text-[11px] text-zinc-400">أرسل طلب مراسلة صوتية</div>
+                  <div class="text-[11px] text-zinc-400">أرسل طلب مراسلة</div>
                 </div>
                 <button type="button" onclick="acceptChatRequest('${d.id}', '${u.uid}')" class="px-3 py-1.5 bg-emerald-600 rounded-lg text-xs font-bold cursor-pointer">قبول</button>
               </div>
@@ -817,7 +837,7 @@
       activeChatPeer = peer;
       document.getElementById('chatContactsView').classList.add('hidden');
       document.getElementById('voiceChatRoomView').classList.remove('hidden');
-      document.getElementById('chatHubTitle').innerText = "محادثة صوتية";
+      document.getElementById('chatHubTitle').innerText = "المحادثة";
       document.getElementById('activeChatPeerName').innerText = peer.nickname;
       await renderVoiceMessages();
     };
@@ -833,18 +853,22 @@
         .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
 
       if (!msgs.length) {
-        area.innerHTML = `<p class="text-zinc-500 text-xs text-center py-8">سجل أول رسالة صوتية للبدء</p>`;
+        area.innerHTML = `<p class="text-zinc-500 text-xs text-center py-8">أرسل نصاً أو رسالة صوتية للبدء</p>`;
         return;
       }
 
       area.innerHTML = msgs.map(m => {
         const isMine = m.senderId === currentUser.uid;
         const timeText = m.createdAt?.toDate ? formatClockTime(m.createdAt.toDate()) : (m.clockLabel || "");
+        const contentHtml = m.type === "text"
+          ? `<div class="text-sm text-white leading-relaxed break-words">${(m.text || "").replace(/</g, "&lt;")}</div>`
+          : `<audio controls src="${m.audioUrl}" class="h-9 max-w-[230px]"></audio>`;
+
         if (isMine) {
           return `
             <div class="flex flex-col items-end space-y-1">
               <div class="max-w-[82%] bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-2.5">
-                <audio controls src="${m.audioUrl}" class="h-9 max-w-[230px]"></audio>
+                ${contentHtml}
               </div>
               <span class="text-[10px] text-zinc-400 px-1">${timeText}</span>
             </div>
@@ -853,7 +877,7 @@
         return `
           <div class="flex flex-col items-start space-y-1">
             <div class="max-w-[82%] bg-zinc-800 border border-zinc-700/70 rounded-2xl p-2.5">
-              <audio controls src="${m.audioUrl}" class="h-9 max-w-[230px]"></audio>
+              ${contentHtml}
             </div>
             <span class="text-[10px] text-zinc-400 px-1">${timeText}</span>
           </div>
@@ -862,6 +886,29 @@
 
       area.scrollTop = area.scrollHeight;
     }
+
+    window.sendTextMessage = async () => {
+      if (!activeChatPeer) return;
+      const input = document.getElementById('chatTextInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      try {
+        await addDoc(collection(db, "voice_messages"), {
+          pairId: getChatPairId(currentUser.uid, activeChatPeer.uid),
+          senderId: currentUser.uid,
+          receiverId: activeChatPeer.uid,
+          type: "text",
+          text,
+          clockLabel: formatClockTime(new Date()),
+          createdAt: serverTimestamp()
+        });
+        await renderVoiceMessages();
+      } catch (err) {
+        showError("تعذر إرسال الرسالة النصية: " + err.message);
+      }
+    };
 
     window.toggleVoiceNoteRecording = async () => {
       if (!activeChatPeer) return;
@@ -905,6 +952,7 @@
                 pairId: getChatPairId(currentUser.uid, activeChatPeer.uid),
                 senderId: currentUser.uid,
                 receiverId: activeChatPeer.uid,
+                type: "audio",
                 audioUrl: data.secure_url,
                 clockLabel: formatClockTime(new Date()),
                 createdAt: serverTimestamp()
@@ -1140,7 +1188,7 @@
         const known = await isKnownAccount(peerData);
         if (!known) {
           const msg = "لا يمكنك متابعة حساب لا تعرفه.";
-          if (fromProfile || document.getElementById('tab-profile').classList.contains('hidden') === false) {
+          if (fromProfile || !document.getElementById('tab-profile').classList.contains('hidden')) {
             showRedProfileAlert(msg);
           } else {
             alert(msg);
@@ -1176,7 +1224,7 @@
       const targetUser = viewedProfileUser || currentUserData;
       if (!targetUser) return;
       const uids = mode === 'following' ? (targetUser.following || []) : (targetUser.followers || []);
-      document.getElementById('followListTitle').innerText = mode === 'following' ? 'يتابع' : 'المتابعون';
+      document.getElementById('followListTitle').innerText = mode === 'following' ? 'أتابع' : 'يتابعوني';
       const body = document.getElementById('followListBody');
       body.innerHTML = `<p class="text-zinc-500 text-center">جاري التحميل...</p>`;
       document.getElementById('followListModal').classList.remove('hidden');
@@ -1191,12 +1239,13 @@
         const s = await getDoc(doc(db, "users", uid));
         if (s.exists()) {
           const u = s.data();
+          const realUid = u.uid || s.id;
           rows.push(`
-            <div onclick="document.getElementById('followListModal').classList.add('hidden'); viewUserProfile('${u.uid}')" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer hover:bg-zinc-700/70">
-              <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover" />
+            <div data-target-uid="${realUid}" class="flex items-center gap-3 p-2 rounded-xl bg-zinc-800/80 cursor-pointer hover:bg-zinc-700/70">
+              <img src="${u.avatar || ''}" class="w-10 h-10 rounded-full object-cover" />
               <div>
-                <div class="font-bold text-sm">${u.nickname}</div>
-                <div class="text-xs text-zinc-400">@${u.username}</div>
+                <div class="font-bold text-sm">${u.nickname || 'مستخدم'}</div>
+                <div class="text-xs text-zinc-400">@${u.username || ''}</div>
               </div>
             </div>
           `);
@@ -1546,8 +1595,9 @@
       const snap = await getDoc(doc(db, "users", uid));
       if (!snap.exists()) return;
       const u = snap.data();
+      u.uid = u.uid || uid;
       viewedProfileUser = u;
-      const isMe = uid === currentUser.uid;
+      const isMe = u.uid === currentUser.uid;
 
       document.getElementById('backToMyProfileBtn').classList.toggle('hidden', isMe);
       document.getElementById('profileHeaderUser').innerText = u.username;
@@ -1564,7 +1614,7 @@
       document.getElementById('otherUserActions').classList.toggle('hidden', isMe);
 
       if (!isMe) {
-        const isFollowing = (currentUserData.following || []).includes(uid);
+        const isFollowing = (currentUserData.following || []).includes(u.uid);
         const fBtn = document.getElementById('profileFollowBtn');
         fBtn.innerText = isFollowing ? 'تتابعه' : 'متابعة';
         fBtn.className = `px-6 py-2 rounded-xl text-sm font-bold cursor-pointer ${isFollowing ? 'bg-zinc-700 text-white' : 'bg-emerald-600 text-white'}`;
@@ -1576,7 +1626,7 @@
         return;
       }
 
-      const q = query(collection(db, "videos"), where("authorId", "==", uid), where("status", "==", "approved"));
+      const q = query(collection(db, "videos"), where("authorId", "==", u.uid), where("status", "==", "approved"));
       const vSnap = await getDocs(q);
       currentProfileVideos = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       document.getElementById('statPosts').innerText = currentProfileVideos.length;
