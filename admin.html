@@ -20,7 +20,7 @@
   <!-- لوحة الإدارة -->
   <div id="adminPanel" class="hidden max-w-5xl mx-auto p-4 md:p-6 space-y-6">
     <div class="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-800 pb-4">
-      <h1 class="text-xl font-bold text-emerald-400">لوحة إدارة المنصة</h1>
+      <h1 id="adminHeaderTitle" class="text-xl font-bold text-emerald-400">لوحة إدارة المنصة</h1>
       <div class="flex flex-wrap gap-2 text-xs font-bold">
         <button type="button" onclick="switchAdminTab('pending')" id="atab-pending" class="px-3.5 py-2 rounded-xl bg-emerald-600 cursor-pointer">المراجعة</button>
         <button type="button" onclick="switchAdminTab('users')" id="atab-users" class="px-3.5 py-2 rounded-xl bg-zinc-800 cursor-pointer">الحسابات والمقاطع</button>
@@ -93,14 +93,32 @@
     <!-- 5. قسم إعدادات الإدارة -->
     <section id="section-settings" class="hidden space-y-4">
       <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 max-w-xl space-y-4">
-        <h2 class="font-bold text-emerald-400">إعدادات النشر</h2>
+        <h2 class="font-bold text-emerald-400">إعدادات المنصة</h2>
+
         <div class="flex items-center justify-between gap-4 bg-zinc-800/70 p-4 rounded-xl">
           <div>
             <div class="font-bold text-sm">نشر المقاطع بدون فحص من الإدارة</div>
             <div class="text-xs text-zinc-400 mt-1">عند التفعيل: ينتشر المقطع فوراً. عند الإيقاف: يمر على مراجعتك أولاً.</div>
           </div>
-          <input id="autoApproveToggle" type="checkbox" onchange="saveAutoApproveSetting()" class="w-6 h-6 accent-emerald-500 cursor-pointer" />
+          <input id="autoApproveToggle" type="checkbox" onchange="saveAdminSettings()" class="w-6 h-6 accent-emerald-500 cursor-pointer" />
         </div>
+
+        <div class="flex items-center justify-between gap-4 bg-zinc-800/70 p-4 rounded-xl">
+          <div>
+            <div class="font-bold text-sm">زر ظهور الشروط</div>
+            <div class="text-xs text-zinc-400 mt-1">عند التفعيل: تظهر شاشة الشروط. عند الإيقاف: لا تطلع شاشة الشروط أبد.</div>
+          </div>
+          <input id="showTermsToggle" type="checkbox" onchange="saveAdminSettings()" class="w-6 h-6 accent-emerald-500 cursor-pointer" />
+        </div>
+
+        <div class="bg-zinc-800/70 p-4 rounded-xl space-y-2">
+          <label class="block font-bold text-sm">اسم المنصة</label>
+          <div class="flex gap-2">
+            <input id="platformNameInput" type="text" placeholder="اكتب اسم المنصة..." class="flex-1 p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm outline-none" />
+            <button type="button" onclick="saveAdminSettings()" class="px-4 py-2.5 bg-emerald-600 rounded-xl text-xs font-bold cursor-pointer">حفظ الاسم</button>
+          </div>
+        </div>
+
         <p id="settingsFeedback" class="text-xs text-emerald-400"></p>
       </div>
     </section>
@@ -123,7 +141,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // غيّر الرقم السري هنا
     const SECRET_PIN = "056636";
 
     window.checkPin = () => {
@@ -158,17 +175,33 @@
     async function loadAdminSettings() {
       try {
         const s = await getDoc(doc(db, "settings", "admin_config"));
-        const enabled = s.exists() ? !!s.data().autoApprove : false;
-        document.getElementById('autoApproveToggle').checked = enabled;
+        const d = s.exists() ? s.data() : {};
+        const autoApprove = !!d.autoApprove;
+        const showTermsScreen = d.showTermsScreen !== false;
+        const platformName = (d.platformName || "قيم").trim() || "قيم";
+
+        document.getElementById('autoApproveToggle').checked = autoApprove;
+        document.getElementById('showTermsToggle').checked = showTermsScreen;
+        document.getElementById('platformNameInput').value = platformName;
+        document.getElementById('adminHeaderTitle').innerText = `لوحة إدارة ${platformName}`;
+        document.title = `إدارة ${platformName}`;
       } catch (_) {}
     }
 
-    window.saveAutoApproveSetting = async () => {
-      const enabled = document.getElementById('autoApproveToggle').checked;
-      await setDoc(doc(db, "settings", "admin_config"), { autoApprove: enabled }, { merge: true });
-      document.getElementById('settingsFeedback').innerText = enabled
-        ? "تم تفعيل النشر التلقائي بدون فحص الإدارة."
-        : "تم إيقاف النشر التلقائي؛ ستصل المقاطع للمراجعة أولاً.";
+    window.saveAdminSettings = async () => {
+      const autoApprove = document.getElementById('autoApproveToggle').checked;
+      const showTermsScreen = document.getElementById('showTermsToggle').checked;
+      const platformName = (document.getElementById('platformNameInput').value || "قيم").trim() || "قيم";
+
+      await setDoc(doc(db, "settings", "admin_config"), {
+        autoApprove,
+        showTermsScreen,
+        platformName
+      }, { merge: true });
+
+      document.getElementById('adminHeaderTitle').innerText = `لوحة إدارة ${platformName}`;
+      document.title = `إدارة ${platformName}`;
+      document.getElementById('settingsFeedback').innerText = "تم حفظ الإعدادات بنجاح.";
     };
 
     async function pushInbox(targetUid, title, body) {
